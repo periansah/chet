@@ -1,0 +1,2578 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>:root{color-scheme:light}body{margin:0}[hidden]{display:none!important}</style>
+<title>chatin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one-screen mobile chat app, Liquid Glass UI (translucent layered blur, specular rim highlights, ambient liquid orbs) */
+:root {
+  --bg-base: #eef2f9;
+  --ink: #0f172a;
+  --muted: #52607a;
+  --accent: #2563eb;
+  --accent-2: #7c3aed;
+  --pink: #ec4899;
+  --green: #10b981;
+  --red: #ef4444;
+
+  --glass-bg: rgba(255, 255, 255, 0.46);
+  --glass-bg-strong: rgba(255, 255, 255, 0.68);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.28);
+  --glass-hover: rgba(255, 255, 255, 0.64);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-border-soft: rgba(255, 255, 255, 0.45);
+  --glass-shadow: 0 10px 30px rgba(15, 23, 42, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -1px 1px rgba(255, 255, 255, 0.25);
+  --glass-shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.06), inset 0 1px 1px rgba(255, 255, 255, 0.85);
+
+  --bubble-mine: linear-gradient(135deg, rgba(37, 99, 235, 0.82), rgba(124, 58, 237, 0.82));
+  --bubble-mine-fg: #ffffff;
+  --orb-1: #93c5fd;
+  --orb-2: #f9a8d4;
+  --orb-3: #a5f3fc;
+  --orb-4: #ddd6fe;
+
+  --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-base: #070b14;
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #60a5fa;
+    --accent-2: #a78bfa;
+
+    --glass-bg: rgba(22, 29, 46, 0.52);
+    --glass-bg-strong: rgba(28, 37, 58, 0.72);
+    --glass-bg-subtle: rgba(255, 255, 255, 0.06);
+    --glass-hover: rgba(38, 49, 76, 0.65);
+    --glass-border: rgba(255, 255, 255, 0.18);
+    --glass-border-soft: rgba(255, 255, 255, 0.10);
+    --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.22), inset 0 -1px 1px rgba(255, 255, 255, 0.04);
+    --glass-shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.18);
+
+    --bubble-mine: linear-gradient(135deg, rgba(59, 130, 246, 0.72), rgba(139, 92, 246, 0.72));
+    --bubble-mine-fg: #ffffff;
+    --orb-1: #1d4ed8;
+    --orb-2: #9d174d;
+    --orb-3: #0e7490;
+    --orb-4: #5b21b6;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg-base: #070b14;
+  --ink: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #60a5fa;
+  --accent-2: #a78bfa;
+
+  --glass-bg: rgba(22, 29, 46, 0.52);
+  --glass-bg-strong: rgba(28, 37, 58, 0.72);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.06);
+  --glass-hover: rgba(38, 49, 76, 0.65);
+  --glass-border: rgba(255, 255, 255, 0.18);
+  --glass-border-soft: rgba(255, 255, 255, 0.10);
+  --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.22), inset 0 -1px 1px rgba(255, 255, 255, 0.04);
+  --glass-shadow-sm: 0 4px 18px rgba(0, 0, 0, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.18);
+
+  --bubble-mine: linear-gradient(135deg, rgba(59, 130, 246, 0.72), rgba(139, 92, 246, 0.72));
+  --bubble-mine-fg: #ffffff;
+  --orb-1: #1d4ed8;
+  --orb-2: #9d174d;
+  --orb-3: #0e7490;
+  --orb-4: #5b21b6;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  background: var(--bg-base);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Ambient Liquid Background inside App */
+.app {
+  height: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-base);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.12);
+}
+.app::before,
+.app::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(68px);
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 0;
+  animation: liquidFloat 16s ease-in-out infinite alternate;
+}
+.app::before {
+  width: 320px;
+  height: 320px;
+  top: -60px;
+  left: -70px;
+  background: radial-gradient(circle, var(--orb-1) 0%, var(--orb-3) 100%);
+}
+.app::after {
+  width: 340px;
+  height: 340px;
+  bottom: 40px;
+  right: -80px;
+  background: radial-gradient(circle, var(--orb-2) 0%, var(--orb-4) 100%);
+  animation-delay: -8s;
+}
+@keyframes liquidFloat {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(28px, 34px) scale(1.08); }
+  100% { transform: translate(-18px, 16px) scale(0.95); }
+}
+
+/* Header */
+.hdr {
+  position: relative;
+  z-index: 2;
+  background: var(--glass-bg);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.04), inset 0 -1px 0 rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+  padding: 10px max(18px, env(safe-area-inset-right, 0px)) 10px max(18px, env(safe-area-inset-left, 0px));
+  flex-shrink: 0;
+}
+.hdr h1 {
+  margin: 0;
+  font-weight: 800;
+  font-size: 23px;
+  letter-spacing: -0.02em;
+  flex: 1;
+  background: linear-gradient(135deg, var(--ink) 30%, var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--glass-bg-subtle);
+  border: 1px solid var(--glass-border-soft);
+  box-shadow: var(--glass-shadow-sm);
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+.icon-btn:hover { background: var(--glass-hover); }
+
+.wave {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--glass-shadow-sm);
+}
+.wave:hover { transform: scale(1.04); }
+
+.me {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.85), rgba(124, 58, 237, 0.85));
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+  box-shadow: 0 4px 14px rgba(236, 72, 153, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+}
+.me img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Main Scroll Area */
+main {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px max(16px, env(safe-area-inset-right, 0px)) 28px max(16px, env(safe-area-inset-left, 0px));
+}
+main::-webkit-scrollbar { width: 4px; }
+main::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 99px; }
+
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.title-row h2 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.live {
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: .08em;
+  color: var(--green);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+.live::before {
+  content: "●";
+  margin-right: 6px;
+  font-size: 9px;
+  vertical-align: 1px;
+}
+
+.search {
+  width: 100%;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  color: var(--ink);
+  padding: 14px 20px;
+  font: inherit;
+  font-size: 14px;
+  box-shadow: var(--glass-shadow-sm);
+  margin-bottom: 18px;
+}
+.search::placeholder { color: var(--muted); }
+.search:focus {
+  outline: none;
+  background: var(--glass-bg-strong);
+  border-color: var(--accent);
+}
+
+/* Feature Cards */
+.feature {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  padding: 13px 16px;
+  box-shadow: var(--glass-shadow);
+  margin-bottom: 10px;
+  color: var(--ink);
+}
+.feature:hover {
+  background: var(--glass-hover);
+  transform: translateY(-1px);
+}
+.feature .meta { flex: 1; min-width: 0; }
+.row-title {
+  font-weight: 700;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.row-sub {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Glass Avatars */
+.circle {
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 16px;
+  background: var(--glass-bg-strong);
+  color: var(--ink);
+  overflow: hidden;
+  padding: 0;
+  box-shadow: var(--glass-shadow-sm);
+}
+.circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.circle.pink {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.82), rgba(168, 85, 247, 0.82));
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.65);
+}
+.circle.yellow {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.82), rgba(6, 182, 212, 0.82));
+  color: #fff;
+  font-size: 21px;
+  border-color: rgba(255, 255, 255, 0.65);
+}
+.circle.sm { width: 42px; height: 42px; font-size: 14px; }
+.circle.lg { width: 68px; height: 68px; font-size: 22px; }
+
+.avatar-pick {
+  position: relative;
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.avatar-pick:hover .circle { transform: scale(1.03); }
+.avatar-cam {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--glass-shadow-sm);
+}
+
+/* Contact / Chat List */
+.list {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  background: var(--glass-bg-subtle);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--glass-border-soft);
+  padding: 12px 14px;
+  border-radius: 20px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.item:hover {
+  background: var(--glass-hover);
+  border-color: var(--glass-border);
+}
+.item .meta { flex: 1; min-width: 0; }
+.item.pub {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-sm);
+}
+.pub .row-sub { color: var(--accent); font-weight: 500; }
+
+.dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+.dot.on { background: var(--green); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22); }
+.dot.off { background: var(--muted); opacity: 0.45; }
+.check { color: var(--accent); display: inline-flex; }
+.empty { color: var(--muted); text-align: center; padding: 32px 12px; font-size: 13px; }
+
+/* Bottom Floating Glass Navigation */
+nav {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  margin: 0 12px max(12px, env(safe-area-inset-bottom, 12px));
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(28px) saturate(200%);
+  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border: 1px solid var(--glass-border);
+  border-radius: 26px;
+  box-shadow: var(--glass-shadow);
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  padding: 6px;
+}
+nav button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  padding: 8px 2px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  min-width: 0;
+  text-align: center;
+  color: var(--muted);
+}
+nav button:hover { color: var(--ink); }
+nav button[aria-current="page"] {
+  background: var(--glass-bg-strong);
+  border-color: var(--glass-border);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  color: var(--accent);
+}
+nav svg { width: 22px; height: 22px; }
+
+/* Chat Screen */
+.chat {
+  position: absolute;
+  inset: 0;
+  background: var(--bg-base);
+  display: flex;
+  flex-direction: column;
+  z-index: 5;
+}
+.chat::before {
+  content: "";
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  top: 15%;
+  right: -60px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--orb-1), var(--orb-4));
+  filter: blur(70px);
+  opacity: 0.65;
+  pointer-events: none;
+}
+.chat .hdr h1 { font-size: 17px; letter-spacing: -0.01em; }
+.msgs {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
+}
+.bubble {
+  max-width: 78%;
+  padding: 11px 15px;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+.bubble.them {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  align-self: flex-start;
+  border-bottom-left-radius: 6px;
+  box-shadow: var(--glass-shadow-sm);
+}
+.bubble.mine {
+  background: var(--bubble-mine);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: var(--bubble-mine-fg);
+  align-self: flex-end;
+  border-bottom-right-radius: 6px;
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.24), inset 0 1px 1px rgba(255, 255, 255, 0.65);
+}
+.bubble small { display: block; color: var(--accent); font-weight: 700; font-size: 11px; margin-bottom: 3px; }
+.bubble.mine small { color: rgba(255, 255, 255, 0.8); }
+
+.composer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 10px;
+  border-top: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 14px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.composer input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--glass-bg-strong);
+  color: var(--ink);
+  padding: 12px 18px;
+  font: inherit;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+.composer input:focus { outline: none; border-color: var(--accent); }
+
+/* Liquid Glass Buttons */
+.btn {
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.86), rgba(124, 58, 237, 0.86));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+}
+.btn:hover { filter: brightness(1.06); }
+.btn:active { transform: scale(0.97); }
+.btn.ghost {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  color: var(--ink);
+  box-shadow: var(--glass-shadow-sm);
+}
+
+/* Panels & Polls */
+.panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: var(--glass-shadow);
+  margin-bottom: 14px;
+}
+.field {
+  width: 100%;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: var(--glass-bg-strong);
+  color: var(--ink);
+  padding: 12px 15px;
+  font: inherit;
+  margin-bottom: 10px;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.field:focus { outline: none; border-color: var(--accent); }
+
+.opt {
+  width: 100%;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: var(--glass-bg-subtle);
+  padding: 12px 14px;
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.opt i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.28), rgba(124, 58, 237, 0.28));
+  z-index: 0;
+}
+.opt span { position: relative; z-index: 1; color: var(--ink); font-weight: 600; }
+
+/* Stories */
+.stories { display: flex; gap: 14px; overflow-x: auto; padding: 6px 4px 16px; }
+.story { flex-shrink: 0; width: 76px; text-align: center; background: none; border: 0; font-size: 12px; font-weight: 600; }
+.story .circle {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 8px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px var(--bg-base), 0 0 0 4px var(--glass-border), 0 6px 16px rgba(15, 23, 42, 0.12);
+}
+.story.has-story .circle {
+  box-shadow: 0 0 0 2px var(--bg-base), 0 0 0 4px var(--pink), 0 6px 18px rgba(236, 72, 153, 0.32);
+}
+.story .circle img,
+.story .circle video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.story-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 6px;
+}
+.story-card {
+  position: relative;
+  aspect-ratio: 9 / 14;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.story-card img,
+.story-card video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.story-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(7, 11, 20, 0.78) 0%, rgba(7, 11, 20, 0.12) 48%, rgba(7, 11, 20, 0.28) 100%);
+  pointer-events: none;
+}
+.story-card-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+.story-card-info {
+  position: relative;
+  z-index: 2;
+  padding: 12px;
+  color: #fff;
+}
+.story-card-cap {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.story-card-time {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.78);
+  margin-top: 3px;
+}
+
+/* Story Composer & Fullscreen Viewer */
+.story-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  background: rgba(7, 11, 20, 0.86);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+}
+.story-overlay-hdr {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+}
+.story-bars {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  gap: 5px;
+  padding: 12px 14px 0;
+}
+.story-bar {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+}
+.story-bar i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: #ffffff;
+  border-radius: 999px;
+}
+.story-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 12px;
+  border-radius: 26px;
+  overflow: hidden;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+}
+.story-stage img,
+.story-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+.story-nav-zones {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 35% 65%;
+}
+.story-cap-pill {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 16px;
+  z-index: 3;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 18px;
+  padding: 11px 15px;
+  color: #fff;
+  font-size: 13.5px;
+  line-height: 1.4;
+  text-align: center;
+}
+.story-footer {
+  position: relative;
+  z-index: 3;
+  padding: 14px 16px max(18px, env(safe-area-inset-bottom, 18px));
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.story-footer input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px);
+  color: #fff;
+  padding: 12px 18px;
+  font: inherit;
+}
+.story-footer input::placeholder { color: rgba(255, 255, 255, 0.65); }
+.story-footer input:focus { outline: none; border-color: #60a5fa; }
+.story-glass-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.story-glass-btn:hover { background: rgba(255, 255, 255, 0.24); }
+.story-pick-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.track.playing .circle {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.85), rgba(6, 182, 212, 0.85));
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+/* Toast */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(24px) saturate(200%);
+  -webkit-backdrop-filter: blur(24px) saturate(200%);
+  border: 1px solid var(--glass-border);
+  color: var(--ink);
+  padding: 10px 18px;
+  border-radius: 999px;
+  box-shadow: var(--glass-shadow);
+  z-index: 25;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Akun, ID, Teman */
+.lbl {
+  display: block;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.btn.sm { padding: 7px 14px; font-size: 12.5px; white-space: nowrap; }
+.btn:disabled { opacity: .5; cursor: default; }
+.item.static { cursor: default; background: transparent; border: 0; box-shadow: none; padding: 6px 2px; }
+.item.static:hover { background: none; }
+.acts { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+.tag {
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--glass-bg-strong);
+  color: var(--accent);
+}
+.row-sub.wrap { white-space: normal; }
+.idbox {
+  margin-top: 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  background: var(--glass-bg-subtle);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--ink);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+.idbox .lbl { width: 100%; margin: 0; }
+.idbig {
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: .14em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.vbadge { display: inline-flex; color: var(--accent); margin-left: 5px; vertical-align: middle; flex-shrink: 0; }
+
+/* Login Screen */
+.login {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: var(--bg-base);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.login::before,
+.login::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.75;
+  pointer-events: none;
+}
+.login::before {
+  width: 300px;
+  height: 300px;
+  top: -40px;
+  right: -50px;
+  background: radial-gradient(circle, var(--orb-1), var(--orb-2));
+}
+.login::after {
+  width: 320px;
+  height: 320px;
+  bottom: -40px;
+  left: -60px;
+  background: radial-gradient(circle, var(--orb-3), var(--orb-4));
+}
+.login-top {
+  position: relative;
+  z-index: 1;
+  background: var(--glass-bg);
+  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+  flex-shrink: 0;
+  padding: 36px max(22px, env(safe-area-inset-right, 0px)) 28px max(22px, env(safe-area-inset-left, 0px));
+}
+.login-top .brand {
+  font-weight: 800;
+  font-size: 34px;
+  letter-spacing: -0.03em;
+  margin: 0;
+  background: linear-gradient(135deg, var(--ink) 20%, var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.login-top p { margin: 8px 0 0; font-size: 14px; color: var(--muted); max-width: 30ch; }
+.login-body {
+  position: relative;
+  z-index: 1;
+  padding: 24px max(22px, env(safe-area-inset-right, 0px)) 32px max(22px, env(safe-area-inset-left, 0px));
+}
+.seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  margin-bottom: 22px;
+  box-shadow: var(--glass-shadow-sm);
+}
+.seg button {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  padding: 10px;
+  font-weight: 700;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--glass-bg-strong);
+  border-color: var(--glass-border);
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.85);
+}
+.login label {
+  display: block;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.login .field { margin-bottom: 16px; border-radius: 16px; padding: 14px 16px; }
+.pw { position: relative; }
+.pw .field { padding-right: 92px; }
+.pw button {
+  position: absolute;
+  right: 8px;
+  top: 7px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.err { color: var(--red); font-size: 13px; min-height: 20px; margin: -4px 0 12px; font-weight: 500; }
+.login .btn.full { width: 100%; padding: 14px; font-size: 15px; }
+.login .hint { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.5; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 600; font-size: 13px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .item, .btn, .feature, .wave, .icon-btn, nav button, .story-card, .circle {
+    transition: background .2s ease, transform .15s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+}
+/* ===== Tambahan v3: badge, status chat, mengetik, story teman ===== */
+nav button { position: relative; }
+.nbadge {
+  position: absolute;
+  top: 1px;
+  left: calc(50% + 4px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  font-style: normal;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--glass-bg-strong);
+}
+.ubadge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  font-style: normal;
+  display: inline-grid;
+  place-items: center;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+}
+.side { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
+.side small { color: var(--muted); font-size: 11px; font-weight: 600; }
+.item.unread .row-sub { color: var(--ink); font-weight: 600; }
+
+.hdr-title { flex: 1; min-width: 0; }
+.hdr-title h1 {
+  flex: none;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+.hdr-sub { font-size: 12px; color: var(--muted); font-weight: 600; min-height: 16px; }
+.hdr-sub.on { color: var(--green); }
+.circle.xs { width: 30px; height: 30px; font-size: 11px; }
+
+.brow { display: flex; align-items: flex-end; gap: 8px; align-self: flex-start; max-width: 88%; }
+.brow .bubble { max-width: 100%; }
+.bt {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  margin-top: 4px;
+  opacity: 0.75;
+}
+.tk.read { color: #a5f3fc; opacity: 1; font-weight: 800; }
+.tk.fail { color: #fecaca; font-weight: 800; }
+.bubble.failed { cursor: pointer; border-color: var(--red); }
+
+.typing {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.dots {
+  display: inline-flex;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+}
+.dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: blinkDot 1.2s infinite both;
+}
+.dots i:nth-child(2) { animation-delay: 0.2s; }
+.dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blinkDot {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-2px); }
+}
+
+.sname { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.story .circle .plus {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+}
+.story-card-time { display: flex; gap: 6px; align-items: center; }
+
+@media (max-width: 380px) {
+  nav button { font-size: 9.5px; }
+  .title-row h2 { font-size: 24px; }
+}
+/* v4 */
+.chat .icon-btn{width:36px;height:36px;flex-shrink:0}.chat .hdr{gap:8px}#chDot{display:none}
+.bubble[data-mid]{cursor:pointer}.del{opacity:.7}
+.quote{border-left:3px solid var(--accent-2);background:rgba(127,127,127,.16);border-radius:8px;padding:4px 8px;margin-bottom:5px;font-size:12px;cursor:pointer}.quote b{display:block}.bubble.mine .quote{border-color:#fff}
+.rx{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}.rx button{border:1px solid var(--glass-border);background:var(--glass-bg-strong);color:var(--ink);border-radius:99px;padding:1px 7px;font-size:12px}.rx button.me{border-color:var(--accent)}
+.flash{outline:2px solid var(--accent)}
+.ttlb{align-self:center;font-size:11px;font-weight:700;color:var(--muted);background:var(--glass-bg-strong);border-radius:99px;padding:4px 12px}
+.rbar{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px;font-size:12px;background:var(--glass-bg-strong);border-top:1px solid var(--glass-border)}.rbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rbar button{border:0;background:none;font-size:16px}
+.sheet-bg{position:absolute;inset:0;z-index:20;background:rgba(7,11,20,.45);display:flex;align-items:flex-end}
+.sheet{width:100%;background:var(--glass-bg-strong);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border-top:1px solid var(--glass-border);border-radius:24px 24px 0 0;padding:14px 16px max(18px,env(safe-area-inset-bottom,18px));display:flex;flex-direction:column;gap:6px}
+.sheet>button{text-align:left;border:0;background:none;padding:12px 6px;font-weight:600;font-size:15px}.sheet .danger{color:var(--red)}
+.emo,.wps{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between}.emo button{border:0;background:none;font-size:26px}.sw{width:48px;height:48px;border-radius:14px;border:1px solid var(--glass-border)}
+textarea.field{resize:none}
+.call{position:absolute;inset:0;z-index:30;background:#070b14;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#lv{position:absolute;right:14px;top:14px;width:96px;height:128px;object-fit:cover;border-radius:16px;z-index:2;transform:scaleX(-1);background:#000}
+.cinfo{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;text-shadow:0 1px 6px #000}.cinfo h2,.cinfo p{margin:0}
+.cbtns{position:absolute;bottom:36px;display:flex;gap:18px;z-index:2}.cb{width:60px;height:60px;border-radius:50%;border:0;font-size:22px;background:rgba(255,255,255,.22);color:#fff}.cb.red{background:var(--red)}.cb.grn{background:var(--green)}.cb.off{background:#fff;color:#000}
+</style>
+
+</head>
+<body>
+<div class="app" id="app">
+  <header class="hdr">
+    <button class="icon-btn" id="menuBtn" aria-label="Ganti tema"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16"/></svg></button>
+    <h1>chatin</h1>
+    <button class="wave" id="waveBtn" aria-label="Pesan suara"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.4" stroke-linecap="round"><path d="M5 10v4M9 6v12M13 9v6M17 4v16M21 11v2"/></svg></button>
+    <button class="me" id="meBtn" aria-label="Profil">KY</button>
+  </header>
+  <main id="view"></main>
+  <nav id="nav"></nav>
+  <div id="chatHost"></div>
+  <div id="storyHost"></div>
+  <div id="loginHost"></div>
+  <input type="file" id="storyFile" accept="image/*,video/*" hidden>
+  <input type="file" id="avatarFile" accept="image/*" hidden>
+  <input type="file" id="coverFile" accept="video/mp4,video/webm,image/gif,image/webp,image/png,image/jpeg" hidden>
+</div>
+
+<style>
+/* ===== v5: video latar profil ===== */
+.cover-panel { padding: 0; overflow: hidden; }
+.pcover { position: relative; height: 132px; overflow: hidden; background: linear-gradient(135deg, rgba(236,72,153,.82), rgba(168,85,247,.82) 55%, rgba(59,130,246,.82)); }
+.pcover video, .pcover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.pcover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 50%, rgba(0,0,0,.26)); pointer-events: none; }
+.cover-body { padding: 0 16px 16px; }
+.cover-body .avatar-pick { margin-top: -34px; position: relative; z-index: 1; }
+.cover-body .avatar-pick .circle { border: 3px solid var(--glass-bg-strong); }
+select.field { appearance: auto; }
+@media (prefers-reduced-motion: reduce) { .pcover video { display: none; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(function () {
+  /* ===== ISI DUA BARIS INI (Supabase > Project Settings > API) ===== */
+  var SUPABASE_URL = "https://lsytjuxvlkxrpjvtvnlj.supabase.co";
+  var SUPABASE_ANON_KEY = "sb_publishable_fpvkZ86-jsc6KUvyT6OSow_SDeOMa9y";
+  /* ================================================================= */
+
+  var NT = window.NT = {
+    uid: null, me: null, ready: false, people: {}, myAdds: [], theirAdds: [], codeCache: {},
+    mode: "masuk", query: "", notice: "",
+    msgs: {}, online: {}, typers: {}, stories: [], viewed: {}, viewCount: {},
+    onChange: function () {}, onTyping: function () {}
+  };
+  var sb = null, rtCs = null, lastKey = "", loadedFor = null, rtDb = null, rtPres = null, typeCh = null, lastTypeSent = 0;
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function ini(n) { var p = String(n || "?").trim().split(/\s+/); return ((p[0][0] || "?") + (p[1] ? p[1][0] : (p[0][1] || ""))).toUpperCase(); }
+  function toast(m) { var a = $("#app"); if (!a) return; var t = document.createElement("div"); t.className = "toast"; t.textContent = m; a.appendChild(t); setTimeout(function () { t.remove(); }, 2400); }
+  function configured() { return SUPABASE_URL.indexOf("YOUR_") < 0 && SUPABASE_ANON_KEY.indexOf("YOUR_") < 0; }
+  NT.toast = toast;
+
+  /* ---------- foto profil (Supabase Storage) ---------- */
+  NT.avatarOf = function (uid) { var a = NT.people[uid]; return a && a.avatar ? a.avatar : ""; };
+  NT.avatarHtml = function (uid, name, url) {
+    var src = url !== undefined ? url : NT.avatarOf(uid);
+    return src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : esc(ini(name));
+  };
+  NT.avatarInner = function (name) { return NT.avatarHtml(NT.uid, name); };
+  NT.getAvatar = function () { return NT.avatarOf(NT.uid); };
+  NT.setAvatar = async function (blob) {
+    if (!sb || !NT.uid) return;
+    var path = NT.uid + "/avatar.jpg";
+    try {
+      var url = null;
+      if (blob) {
+        var up = await sb.storage.from("avatars").upload(path, blob, { upsert: true, contentType: "image/jpeg", cacheControl: "3600" });
+        if (up.error) throw up.error;
+        url = sb.storage.from("avatars").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+      } else {
+        await sb.storage.from("avatars").remove([path]);
+      }
+      var r = await sb.rpc("set_avatar", { p_url: url });
+      if (r.error) throw r.error;
+      if (NT.people[NT.uid]) NT.people[NT.uid].avatar = url || "";
+      toast(blob ? "Foto profil diperbarui" : "Foto profil dihapus");
+      changed();
+    } catch (e) { toast("Foto belum bisa diunggah. Coba lagi."); }
+  };
+
+  /* ---------- video latar profil (hanya dev) ---------- */
+  async function loadDev() {
+    NT.isDev = false;
+    try { var d = await sb.rpc("is_dev"); NT.isDev = !d.error && d.data === true; } catch (e) {}
+  }
+  function coverPath(u) { var i = u ? u.indexOf("/covers/") : -1; return i < 0 ? "" : decodeURIComponent(u.slice(i + 8).split("?")[0]); }
+  var COVER_EXT = { "video/mp4": "mp4", "video/webm": "webm", "image/gif": "gif", "image/webp": "webp", "image/png": "png", "image/jpeg": "jpg" };
+  NT.setCover = async function (uid, file) {
+    if (!sb || !NT.isDev || !uid) return;
+    var ext = file ? COVER_EXT[file.type] : null;
+    if (file && !ext) { toast("Format harus MP4, WebM, GIF, atau WebP."); return; }
+    if (file && file.size > 15 * 1024 * 1024) { toast("Ukuran maksimal 15 MB."); return; }
+    var old = coverPath(NT.people[uid] && NT.people[uid].cover), path = "", url = null;
+    try {
+      if (file) {
+        toast("Mengunggah latar…");
+        path = uid + "/cover-" + Date.now() + "." + ext;
+        var up = await sb.storage.from("covers").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
+        if (up.error) throw up.error;
+        url = sb.storage.from("covers").getPublicUrl(path).data.publicUrl;
+      }
+      var r = await sb.rpc("set_cover", { p_target: uid, p_url: url });
+      if (r.error) { if (path) await sb.storage.from("covers").remove([path]); throw r.error; }
+      if (old) sb.storage.from("covers").remove([old]).then(function () {});
+      if (NT.people[uid]) NT.people[uid].cover = url || "";
+      toast(file ? "Latar profil dipasang" : "Latar profil dihapus");
+      changed();
+    } catch (e) { toast("Gagal. Pastikan supabase-v5.sql sudah dijalankan dan akunmu terdaftar sebagai dev."); }
+  };
+  NT.devPick = async function (code) {
+    code = String(code || "").trim();
+    if (!NT.isDev) return;
+    if (!/^\d{6}$/.test(code)) { toast("ID harus 6 digit angka"); return; }
+    var uid = Object.keys(NT.people).filter(function (u) { return String(NT.people[u].code) === code; })[0], info = null;
+    if (uid) info = { uid: uid, name: NT.people[uid].name, code: code };
+    else {
+      try { var r = await sb.rpc("find_profile", { p_code: code }); if (!r.error && r.data && r.data[0]) info = { uid: r.data[0].id, name: String(r.data[0].name), code: String(r.data[0].code) }; } catch (e) {}
+    }
+    if (!info) { toast("ID " + code + " tidak ditemukan"); return; }
+    NT.devTarget = info.uid; NT.devInfo = info; NT.devIdText = code; NT.onChange();
+  };
+  NT.mountCover = function () {
+    var box = document.querySelector("#view .pcover");
+    if (!box) return;
+    var url = box.getAttribute("data-cover");
+    if (!url) return;
+    var el = NT._cv && NT._cv.url === url ? NT._cv.el : null;
+    if (!el) {
+      var vid = /\.(mp4|webm)(\?|#|$)/i.test(url);
+      el = document.createElement(vid ? "video" : "img");
+      if (vid) {
+        el.muted = true; el.defaultMuted = true; el.loop = true; el.autoplay = true; el.playsInline = true;
+        el.setAttribute("muted", ""); el.setAttribute("playsinline", ""); el.setAttribute("aria-hidden", "true");
+        el.preload = "auto";
+      } else { el.alt = ""; }
+      el.src = url;
+      NT._cv = { url: url, el: el };
+    }
+    box.appendChild(el);
+    if (el.play) { var pr = el.play(); if (pr && pr.catch) pr.catch(function () {}); }
+  };
+
+  function rel(uid) {
+    if (uid === NT.uid) return "self";
+    var m = NT.myAdds.indexOf(uid) > -1, t = NT.theirAdds.indexOf(uid) > -1;
+    return m && t ? "friend" : m ? "pending" : t ? "incoming" : "none";
+  }
+  function person(uid) { var a = NT.people[uid] || {}; return { uid: uid, name: String(a.name || "Tanpa nama"), code: String(a.code || ""), verified: a.verified === true, avatar: a.avatar || "", bio: a.bio || "", seen: a.seen || null, cover: a.cover || "" }; }
+  var BADGE = '<span class="vbadge" title="Akun terverifikasi" role="img" aria-label="Terverifikasi"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1l2.800 2 3.400-.2 1.100 3.200 2.800 2-1 3.300 1 3.300-2.800 2-1.100 3.200-3.400-.2L12 23l-2.800-2-3.400.2-1.100-3.200-2.800-2 1-3.300-1-3.300 2.800-2 1.100-3.200 3.400.2z"/><path d="M8 12.200l2.800 2.800L16 9.500" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+  function nameHtml(a) { return esc(a.name) + (a.verified ? BADGE : ""); }
+  function refreshMe() { var a = NT.uid && NT.people[NT.uid]; NT.me = a ? person(NT.uid) : null; }
+  function updateHeader() {
+    var b = $("#meBtn");
+    if (!b) return;
+    b.innerHTML = NT.avatarInner(NT.me ? NT.me.name : "KY");
+  }
+  function changed() { refreshMe(); updateHeader(); renderLogin(); NT.onChange(); }
+
+  NT.person = person; NT.rel = rel; NT.nameHtml = nameHtml; NT.badge = BADGE;
+  NT.friends = function () {
+    return Object.keys(NT.people).filter(function (u) { return rel(u) === "friend"; }).map(person);
+  };
+  NT.isOnline = function (uid) { return !!(NT.online && NT.online[uid]); };
+  NT.onlineCount = function () { return Object.keys(NT.online || {}).length; };
+
+  /* ---------- tampilan ---------- */
+  function actionFor(a) {
+    var r = rel(a.uid), u = esc(a.uid);
+    if (r === "self") return '<span class="tag">Kamu</span>';
+    if (r === "none") return '<button class="btn sm" data-nt="add" data-uid="' + u + '">Tambah</button>';
+    if (r === "incoming") return '<button class="btn sm" data-nt="add" data-uid="' + u + '">Terima</button>';
+    if (r === "pending") return '<button class="btn sm ghost" data-nt="remove" data-uid="' + u + '">Batalkan</button>';
+    return '<button class="btn sm" data-nt="chat" data-uid="' + u + '">Chat</button><button class="btn sm ghost" data-nt="remove" data-uid="' + u + '">Hapus</button>';
+  }
+  function personRow(a, btns) {
+    return '<div class="item static"><span class="circle">' + NT.avatarHtml(a.uid, a.name, a.avatar || undefined) + '</span><span class="meta"><div class="row-title">' + nameHtml(a) + '</div><div class="row-sub">ID ' + esc(a.code) + (a.bio ? ' · ' + esc(a.bio) : '') + '</div></span><span class="acts">' + btns + '</span></div>';
+  }
+  function note(t) { return '<div class="panel"><div class="row-sub wrap">' + t + '</div></div>'; }
+  function lookup(code) {
+    NT.codeCache[code] = { s: "loading" };
+    sb.rpc("find_profile", { p_code: code }).then(function (r) {
+      if (r.error) NT.codeCache[code] = { s: "err" };
+      else if (r.data && r.data[0]) NT.codeCache[code] = { s: "ok", p: { uid: r.data[0].id, name: String(r.data[0].name), code: String(r.data[0].code), verified: r.data[0].verified === true } };
+      else NT.codeCache[code] = { s: "none" };
+      NT.onChange();
+    });
+  }
+  function resultCard(code) {
+    if (!/^\d{6}$/.test(code) || !NT.me || !sb) return "";
+    var c = NT.codeCache[code];
+    if (!c) { lookup(code); c = NT.codeCache[code]; }
+    if (c.s === "loading") return note("Mencari ID " + esc(code) + "…");
+    if (c.s === "err") return note("Pencarian gagal. Coba lagi sebentar lagi.");
+    if (c.s === "none") return note("<b>ID " + esc(code) + " tidak ditemukan.</b> Periksa lagi angkanya, atau minta temanmu membuka Profil untuk melihat ID-nya.");
+    return '<div class="panel">' + personRow(c.p, actionFor(c.p)) + '</div>';
+  }
+  function section(title, rows) {
+    if (!rows.length) return "";
+    return '<div class="lbl" style="margin-top:20px">' + title + ' (' + rows.length + ')</div><div class="list" style="margin-top:0">' + rows.join("") + '</div>';
+  }
+  NT.idResultHtml = function (q) { return resultCard(q); };
+  NT.kontakHtml = function () {
+    var h = '<div class="title-row"><h2>Kontak</h2></div>';
+    if (!NT.me) return h + '<div class="empty">Masuk dulu untuk mencari dan menambah teman.</div>';
+    h += '<div class="panel"><label class="lbl" for="ntq">Cari dengan ID</label><input class="field" id="ntq" inputmode="numeric" maxlength="6" placeholder="Masukkan ID 6 digit" value="' + esc(NT.query) + '" autocomplete="off" style="margin-bottom:0"></div>';
+    h += resultCard(NT.query);
+    var inc = [], fr = [], pen = [];
+    Object.keys(NT.people).sort(function (x, y) { return String(NT.people[x].name).localeCompare(String(NT.people[y].name)); }).forEach(function (uid) {
+      var r = rel(uid); if (r === "self" || r === "none") return;
+      var a = person(uid);
+      (r === "incoming" ? inc : r === "friend" ? fr : pen).push(personRow(a, actionFor(a)));
+    });
+    h += section("Permintaan masuk", inc) + section("Teman", fr) + section("Menunggu dikonfirmasi", pen);
+    if (!inc.length && !fr.length && !pen.length) h += '<div class="empty">Belum ada teman. Cari temanmu dengan ID 6 digit di atas.</div>';
+    return h;
+  };
+  NT.profilHtml = function () {
+    var h = '<div class="title-row"><h2>Profil</h2></div>';
+    if (!NT.me) return h + '<div class="empty">Belum ada akun.</div>';
+    var n = Object.keys(NT.people).filter(function (u) { return rel(u) === "friend"; }).length;
+    var hasPhoto = !!NT.getAvatar();
+    var camIcon = '<span class="avatar-cam" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>';
+
+    h += '<div class="panel cover-panel">';
+    h += '<div class="pcover" data-cover="' + esc(NT.me.cover || "") + '"></div><div class="cover-body">';
+    h += '<div style="display:flex;gap:16px;align-items:flex-start">';
+    h += '<button type="button" class="avatar-pick" data-nt="pick-avatar" aria-label="Ganti foto profil"><span class="circle lg pink">' + NT.avatarInner(NT.me.name) + '</span>' + camIcon + '</button>';
+    h += '<div style="flex:1;min-width:0;padding-top:10px"><div class="row-title">' + nameHtml(NT.me) + '</div><div class="row-sub">' + n + ' teman</div>';
+    h += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">';
+    h += '<button type="button" class="btn sm" data-nt="pick-avatar">Ganti Foto</button>';
+    if (hasPhoto) h += '<button type="button" class="btn sm ghost" data-nt="del-avatar">Hapus Foto</button>';
+    h += '</div></div></div>';
+
+    h += '<div class="idbox"><div class="lbl">ID kamu</div><div class="idbig" aria-label="ID kamu ' + esc(NT.me.code) + '">' + esc(NT.me.code) + '</div><button class="btn sm" data-nt="copy" data-code="' + esc(NT.me.code) + '">Salin ID</button></div>';
+    h += '<div class="row-sub wrap" style="margin-top:14px">Bagikan ID ini supaya temanmu bisa menemukan akunmu dan menekan Tambah.</div></div></div>';
+
+
+    if (NT.isDev) {
+      var tg = NT.devTarget || NT.uid, ti = tg === NT.uid ? NT.me : (NT.people[tg] ? NT.person(tg) : NT.devInfo) || NT.me;
+      var tcov = NT.people[tg] ? (NT.people[tg].cover ? "sudah ada latar" : "belum ada latar") : "";
+      h += '<div class="panel"><div class="row-title">Panel Dev</div><div class="row-sub wrap">Pasang video atau GIF yang berulang sebagai latar profil akun mana pun. MP4, WebM, GIF, atau WebP, maksimal 15 MB.</div>' +
+        '<label class="lbl" for="devId" style="margin-top:12px">ID akun tujuan (6 digit)</label>' +
+        '<div style="display:flex;gap:8px"><input class="field" id="devId" inputmode="numeric" maxlength="6" placeholder="Contoh: 123456" value="' + esc(NT.devIdText || "") + '" style="margin-bottom:0"><button type="button" class="btn sm" data-nt="dev-find">Cari</button></div>' +
+        '<div class="row-sub wrap" style="margin:10px 0">Tujuan: <b>' + esc(ti.name) + (tg === NT.uid ? " (akunmu)" : "") + '</b> · ID ' + esc(ti.code) + (tcov ? " · " + tcov : "") + '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-nt="pick-cover">Pasang video latar</button><button type="button" class="btn sm ghost" data-nt="del-cover">Hapus latar</button>' + (tg !== NT.uid ? '<button type="button" class="btn sm ghost" data-nt="dev-self">Akunku</button>' : "") + '</div></div>';
+    }
+    var seenOn = NT.people[NT.uid].showSeen !== false;
+    h += '<div class="panel"><label class="lbl" for="bio">Bio</label><textarea class="field" id="bio" maxlength="140" rows="2" placeholder="Tulis bio singkat">' + esc(NT.me.bio) + '</textarea><button type="button" class="btn sm" data-nt="savebio">Simpan bio</button></div>';
+    h += '<div class="panel"><div class="row-title">Terakhir dilihat</div><div class="row-sub wrap">' + (seenOn ? "Temanmu bisa melihat kapan kamu terakhir aktif." : "Disembunyikan dari temanmu.") + '</div><button type="button" class="btn sm ghost" style="margin-top:10px" data-nt="toggleseen">' + (seenOn ? "Sembunyikan" : "Tampilkan") + '</button></div>';
+    var np = ("Notification" in window) ? Notification.permission : "unsupported";
+    var ntxt = np === "granted" ? "Aktif. Kamu diberi tahu saat ada pesan baru dan tab chatin sedang tidak dibuka." : np === "denied" ? "Diblokir. Izinkan notifikasi di pengaturan situs pada browser kamu." : np === "unsupported" ? "Browser ini tidak mendukung notifikasi." : "Aktifkan agar tahu ada pesan baru saat tab chatin sedang tidak dibuka.";
+    h += '<div class="panel"><div class="row-title">Notifikasi</div><div class="row-sub wrap">' + ntxt + '</div>' + (np === "default" ? '<button type="button" class="btn sm" style="margin-top:10px" data-nt="notif">Aktifkan notifikasi</button>' : "") + '</div>';
+
+    h += '<div class="panel"><div class="row-title">Tema</div><div class="row-sub wrap">Ikon panel di kiri atas mengganti tampilan terang dan gelap.</div></div>';
+    h += '<button class="btn ghost" id="logout">Keluar</button>';
+    return h;
+  };
+
+  function renderLogin() {
+    var host = $("#loginHost"); if (!host) return;
+    if (NT.me && NT.mode !== "reset") { host.innerHTML = ""; lastKey = ""; return; }
+    var key = [NT.ready, NT.mode, !!NT.uid, NT.notice].join("|");
+    if (key === lastKey && host.firstChild) return;
+    lastKey = key;
+    var reg = NT.mode === "daftar", reset = NT.mode === "reset", body = "";
+    var notice = NT.notice ? '<p class="hint" style="margin:0 0 16px;color:var(--ink)">' + esc(NT.notice) + '</p>' : "";
+    if (!configured()) {
+      body = '<p class="err" style="min-height:0">Isi SUPABASE_URL dan SUPABASE_ANON_KEY di bagian atas skrip file ini, lalu muat ulang halaman.</p>';
+    } else if (!NT.ready) {
+      body = '<p class="hint">Menghubungkan…</p>';
+    } else if (reset) {
+      body = '<form id="ntreset" novalidate><label for="ntp">Kata sandi baru</label><div class="pw"><input class="field" id="ntp" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter"><button type="button" id="ntshow" aria-pressed="false">Lihat</button></div><div class="err" id="lerr" role="alert"></div><button class="btn full" type="submit">Simpan kata sandi</button></form>';
+    } else if (NT.uid) {
+      body = '<p class="err" style="min-height:0">Kamu sudah masuk, tetapi profil belum dibuat. Pastikan file supabase.sql sudah dijalankan di Supabase.</p><button class="btn full" data-nt="signout">Keluar</button>';
+    } else {
+      body = notice + '<form id="ntauth" novalidate>' +
+        (reg ? '<label for="ntn">Nama tampilan</label><input class="field" id="ntn" maxlength="24" autocomplete="nickname" placeholder="Nama kamu">' : "") +
+        '<label for="nte">Email</label><input class="field" id="nte" type="email" inputmode="email" autocomplete="email" placeholder="nama@email.com">' +
+        '<label for="ntp">Kata sandi</label><div class="pw"><input class="field" id="ntp" type="password" autocomplete="' + (reg ? "new-password" : "current-password") + '" placeholder="' + (reg ? "Minimal 6 karakter" : "Kata sandi") + '"><button type="button" id="ntshow" aria-pressed="false">Lihat</button></div>' +
+        '<div class="err" id="lerr" role="alert"></div><button class="btn full" type="submit">' + (reg ? "Buat akun" : "Masuk") + '</button>' +
+        (reg ? "" : '<p style="margin:16px 0 0"><button type="button" class="linkbtn" id="ntforgot">Lupa kata sandi?</button></p>') + '</form>';
+    }
+    var seg = reset ? "" : '<div class="seg" role="group" aria-label="Pilih mode"><button type="button" data-ntmode="masuk" aria-pressed="' + (!reg) + '">Masuk</button><button type="button" data-ntmode="daftar" aria-pressed="' + reg + '">Daftar</button></div>';
+    host.innerHTML = '<section class="login" aria-label="Masuk ke chatin"><div class="login-top"><h1 class="brand">chatin</h1><p>Ngobrol tanpa jarak</p></div><div class="login-body">' + seg + body + '</div></section>';
+  }
+  function setMsg(t, good) { var e = $("#lerr"); if (!e) return; e.textContent = t; e.style.color = good ? "var(--ink)" : ""; }
+
+  /* ---------- data dasar ---------- */
+  async function loadAll(retry) {
+    var res = await Promise.all([sb.from("friend_adds").select("user_id,friend_id"), sb.from("profiles").select("id,name,code,verified,avatar_url,bio,last_seen,show_last_seen,cover_url")]);
+    var cs = ["id,name,code,verified,avatar_url,bio,last_seen,show_last_seen", "id,name,code,verified,avatar_url", "id,name,code,verified"];
+    for (var ci = 0; res[1].error && ci < 3; ci++) res[1] = await sb.from("profiles").select(cs[ci]);
+    if (res[0].error || res[1].error) { toast("Gagal memuat data. Coba lagi sebentar lagi."); return; }
+    var rows = res[0].data || [], m = {};
+    NT.myAdds = rows.filter(function (x) { return x.user_id === NT.uid; }).map(function (x) { return x.friend_id; });
+    NT.theirAdds = rows.filter(function (x) { return x.friend_id === NT.uid; }).map(function (x) { return x.user_id; });
+    (res[1].data || []).forEach(function (p) { m[p.id] = { name: p.name, code: p.code, verified: p.verified === true, avatar: p.avatar_url ? String(p.avatar_url) : "", bio: p.bio ? String(p.bio) : "", seen: p.last_seen || null, showSeen: p.show_last_seen !== false, cover: p.cover_url ? String(p.cover_url) : "" }; });
+    NT.people = m;
+    if (retry && !m[NT.uid]) { await new Promise(function (r) { setTimeout(r, 900); }); await loadAll(false); }
+  }
+
+  /* ---------- pesan: chat antar teman + Room Public ---------- */
+  function tsOf(m) { return Date.parse(m.created_at) || Date.now(); }
+  function keyOf(m) { return m.receiver_id ? (m.sender_id === NT.uid ? m.receiver_id : m.sender_id) : "room"; }
+  function addMsg(m) {
+    var k = keyOf(m), list = NT.msgs[k] || (NT.msgs[k] = []), i;
+    for (i = 0; i < list.length; i++) if (list[i].id === m.id) { list[i] = m; return false; }
+    list.push(m);
+    list.sort(function (a, b) { return tsOf(a) - tsOf(b); });
+    return true;
+  }
+  async function loadMessages() {
+    if (!sb || !NT.uid) return;
+    var r = await Promise.all([
+      sb.from("messages").select("*").not("receiver_id", "is", null).order("created_at", { ascending: false }).limit(500),
+      sb.from("messages").select("*").is("receiver_id", null).order("created_at", { ascending: false }).limit(100)
+    ]);
+    if (r[0].error || r[1].error) return;
+    var pend = [];
+    Object.keys(NT.msgs).forEach(function (k) { NT.msgs[k].forEach(function (m) { if (m.pending || m.failed) pend.push(m); }); });
+    NT.msgs = {};
+    (r[0].data || []).concat(r[1].data || []).forEach(addMsg);
+    pend.forEach(addMsg);
+  }
+  NT.unread = function (uid) {
+    return (NT.msgs[uid] || []).filter(function (m) { return m.receiver_id === NT.uid && !m.read_at && NT.vis(m); }).length;
+  };
+  NT.totalUnread = function () {
+    var n = 0;
+    Object.keys(NT.msgs).forEach(function (k) { if (k !== "room") n += NT.unread(k); });
+    return n;
+  };
+  NT.markRead = function (uid) {
+    var list = NT.msgs[uid] || [], any = false, now = new Date().toISOString();
+    list.forEach(function (m) { if (m.receiver_id === NT.uid && !m.read_at) { m.read_at = now; any = true; } });
+    if (!any || !sb) return;
+    sb.from("messages").update({ read_at: now }).eq("sender_id", uid).eq("receiver_id", NT.uid).is("read_at", null).then(function () {});
+  };
+  async function post(tmp, k) {
+    var row = { sender_id: NT.uid, receiver_id: tmp.receiver_id, body: tmp.body };
+    if (tmp.reply_to) row.reply_to = tmp.reply_to;
+    var r = await sb.from("messages").insert(row).select().single();
+    if (r.error || !r.data) { tmp.pending = false; tmp.failed = true; NT.onChange(); return; }
+    NT.msgs[k] = (NT.msgs[k] || []).filter(function (m) { return m.id !== tmp.id; });
+    addMsg(r.data);
+    NT.onChange();
+  }
+  NT.send = function (k, text, rep) {
+    if (!sb || !NT.uid) return Promise.resolve();
+    text = String(text || "").trim().slice(0, 2000);
+    if (!text) return Promise.resolve();
+    var tmp = {
+      id: "t" + Date.now() + Math.random().toString(36).slice(2, 6), sender_id: NT.uid,
+      receiver_id: k === "room" ? null : k, body: text, created_at: new Date().toISOString(),
+      read_at: null, pending: true, reply_to: rep || null, sender_name: NT.me ? NT.me.name : ""
+    };
+    addMsg(tmp);
+    NT.onChange();
+    return post(tmp, k);
+  };
+  NT.retry = function (id) {
+    var found = null, fk = null;
+    Object.keys(NT.msgs).forEach(function (k) { NT.msgs[k].forEach(function (m) { if (m.id === id) { found = m; fk = k; } }); });
+    if (!found || !found.failed) return;
+    NT.msgs[fk] = NT.msgs[fk].filter(function (m) { return m.id !== id; });
+    NT.send(fk, found.body, found.reply_to);
+  };
+
+  /* ---------- v4: balas, hapus, reaksi, pesan hilang, terakhir dilihat, bio ---------- */
+  var hid = {};
+  try { hid = JSON.parse(localStorage.getItem("chatin_hide") || "{}"); } catch (e) {}
+  NT.ttl = {};
+  NT.vis = function (m) { return !hid[m.id] && !(m.expires_at && Date.parse(m.expires_at) <= Date.now()); };
+  NT.find = function (id) {
+    var f = null;
+    Object.keys(NT.msgs).forEach(function (k) { NT.msgs[k].forEach(function (m) { if (String(m.id) === String(id)) f = m; }); });
+    return f;
+  };
+  function rpc(fn, args) {
+    return sb.rpc(fn, args).then(function (r) {
+      if (r.error) { toast("Gagal. Pastikan supabase-v4.sql sudah dijalankan."); loadMessages().then(function () { NT.onChange(); }); }
+      return r;
+    });
+  }
+  NT.react = function (id, e) {
+    var m = NT.find(id); if (!m || !sb) return;
+    var r = m.reactions = Object.assign({}, m.reactions);
+    if (r[NT.uid] === e) delete r[NT.uid]; else r[NT.uid] = e;
+    NT.onChange(); rpc("react_message", { p_id: String(id), p_emoji: e });
+  };
+  NT.delAll = function (id) {
+    var m = NT.find(id); if (!m || !sb) return;
+    m.deleted_at = new Date().toISOString(); m.body = "·"; m.reactions = {};
+    NT.onChange(); rpc("delete_message", { p_id: String(id) });
+  };
+  NT.hide = function (id) { hid[id] = 1; try { localStorage.setItem("chatin_hide", JSON.stringify(hid)); } catch (e) {} NT.onChange(); };
+  async function loadTtl() {
+    if (!sb || !NT.uid) return;
+    var r = await sb.from("chat_settings").select("*"); if (r.error) return;
+    NT.ttl = {}; (r.data || []).forEach(function (x) { NT.ttl[x.user_a === NT.uid ? x.user_b : x.user_a] = x.ttl_seconds; });
+  }
+  NT.setTtl = function (peer, s) { NT.ttl[peer] = s; NT.onChange(); rpc("set_chat_ttl", { p_peer: peer, p_ttl: s }).then(loadTtl); };
+  NT.touch = function () { if (sb && NT.uid && !document.hidden) sb.rpc("touch_presence").then(function () {}); };
+  setInterval(function () { NT.touch(); }, 60000);
+  NT.setBio = function (t) {
+    t = String(t || "").trim().slice(0, 140);
+    sb.rpc("set_bio", { p_bio: t }).then(function (r) { if (r.error) return toast("Gagal. Pastikan supabase-v4.sql sudah dijalankan."); NT.people[NT.uid].bio = t; toast("Bio disimpan"); changed(); });
+  };
+  NT.setSeen = function (on) {
+    sb.rpc("set_show_last_seen", { p_on: on }).then(function (r) { if (r.error) return toast("Gagal. Pastikan supabase-v4.sql sudah dijalankan."); NT.people[NT.uid].showSeen = on; changed(); });
+  };
+
+  /* ---------- mengetik (Realtime broadcast) ---------- */
+  NT.openTyping = function (k) {
+    NT.closeTyping();
+    if (!sb || !NT.uid) return;
+    var name = k === "room" ? "room" : [NT.uid, k].sort().join("_");
+    typeCh = sb.channel("typing:" + name, { config: { broadcast: { self: false } } });
+    typeCh.on("broadcast", { event: "typing" }, function (p) {
+      var d = (p && p.payload) || {};
+      if (!d.uid || d.uid === NT.uid) return;
+      NT.typers[d.uid] = { name: String(d.name || "Seseorang").slice(0, 30), until: Date.now() + 3500 };
+      NT.onTyping();
+    }).subscribe();
+  };
+  NT.closeTyping = function () {
+    if (typeCh && sb) sb.removeChannel(typeCh);
+    typeCh = null; NT.typers = {};
+  };
+  NT.sendTyping = function () {
+    if (!typeCh || Date.now() - lastTypeSent < 2000) return;
+    lastTypeSent = Date.now();
+    typeCh.send({ type: "broadcast", event: "typing", payload: { uid: NT.uid, name: NT.me ? NT.me.name : "" } });
+  };
+  NT.typingNames = function () {
+    var now = Date.now(), out = [];
+    Object.keys(NT.typers).forEach(function (u) {
+      if (NT.typers[u].until > now) out.push(NT.typers[u].name); else delete NT.typers[u];
+    });
+    return out;
+  };
+
+  /* ---------- notifikasi pesan baru ---------- */
+  NT.isChatOpen = function () { return false; };
+  function notify(m) {
+    if (m.sender_id === NT.uid || !m.receiver_id) return;
+    if (!document.hidden && NT.isChatOpen(m.sender_id)) return;
+    var name = person(m.sender_id).name, body = String(m.body);
+    var pv = body.length > 60 ? body.slice(0, 60) + "…" : body;
+    if (!document.hidden) toast(name + ": " + pv);
+    else if ("Notification" in window && Notification.permission === "granted") {
+      try { new Notification(name, { body: pv, tag: "chatin-" + m.sender_id }); } catch (e) {}
+    }
+  }
+  function onIncoming(m) {
+    if (!m) return;
+    var isNew = addMsg(m);
+    if (!isNew) return;
+    delete NT.typers[m.sender_id];
+    notify(m);
+    NT.onChange();
+  }
+
+  /* ---------- Realtime: pesan (database) dan online (presence) ---------- */
+  function stopRealtime() {
+    if (NT.onRT) NT.onRT(false);
+    if (!sb) return;
+    if (rtCs) { sb.removeChannel(rtCs); rtCs = null; }
+    if (rtDb) { sb.removeChannel(rtDb); rtDb = null; }
+    if (rtPres) { sb.removeChannel(rtPres); rtPres = null; }
+    NT.closeTyping();
+    NT.online = {};
+  }
+  function startRealtime() {
+    stopRealtime();
+    rtDb = sb.channel("chatin-db")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, function (p) { onIncoming(p.new); })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, function (p) { if (p.new) { addMsg(p.new); NT.onChange(); } })
+      .subscribe(function (st) { if (st === "SUBSCRIBED") loadMessages().then(function () { NT.onChange(); }); });
+    rtPres = sb.channel("chatin-online", { config: { presence: { key: NT.uid } } });
+    rtPres.on("presence", { event: "sync" }, function () { NT.online = rtPres.presenceState(); NT.onChange(); })
+      .subscribe(function (st) { if (st === "SUBSCRIBED") rtPres.track({ at: Date.now() }); });
+    rtCs = sb.channel("chatin-cs").on("postgres_changes", { event: "*", schema: "public", table: "chat_settings" }, function () { loadTtl().then(function () { NT.onChange(); }); }).subscribe();
+    if (NT.onRT) NT.onRT(true);
+    NT.touch();
+  }
+
+  /* ---------- story (Supabase Storage + tabel stories) ---------- */
+  async function loadStories() {
+    if (!sb || !NT.uid) return;
+    var since = new Date(Date.now() - 864e5).toISOString();
+    var r = await Promise.all([
+      sb.from("stories").select("*").gte("created_at", since).order("created_at", { ascending: true }),
+      sb.from("story_views").select("story_id,viewer_id")
+    ]);
+    if (r[0].error) return;
+    NT.stories = r[0].data || [];
+    if (!r[1].error) {
+      var seen = {}, cnt = {};
+      (r[1].data || []).forEach(function (v) {
+        if (v.viewer_id === NT.uid) seen[v.story_id] = true;
+        else cnt[v.story_id] = (cnt[v.story_id] || 0) + 1;
+      });
+      Object.keys(NT.viewed).forEach(function (id) { seen[id] = true; });
+      NT.viewed = seen; NT.viewCount = cnt;
+    }
+  }
+  NT.storiesOf = function (uid) {
+    var cut = Date.now() - 864e5;
+    return NT.stories.filter(function (s) { return s.user_id === uid && Date.parse(s.created_at) > cut; });
+  };
+  NT.allViewed = function (uid) {
+    return NT.storiesOf(uid).every(function (s) { return NT.viewed[s.id]; });
+  };
+  NT.storyUsers = function () {
+    var seen = {}, out = [];
+    NT.stories.forEach(function (s) {
+      if (s.user_id !== NT.uid && !seen[s.user_id] && NT.storiesOf(s.user_id).length) { seen[s.user_id] = 1; out.push(s.user_id); }
+    });
+    function lastTs(u) { var l = NT.storiesOf(u); return Date.parse(l[l.length - 1].created_at); }
+    out.sort(function (a, b) {
+      var va = NT.allViewed(a), vb = NT.allViewed(b);
+      return va === vb ? lastTs(b) - lastTs(a) : (va ? 1 : -1);
+    });
+    return out;
+  };
+  NT.markStoryViewed = function (st) {
+    if (!st || !sb || st.user_id === NT.uid || NT.viewed[st.id]) return;
+    NT.viewed[st.id] = true;
+    sb.from("story_views").insert({ story_id: st.id, viewer_id: NT.uid }).then(function () {});
+  };
+  NT.addStory = async function (type, file, caption) {
+    if (!sb || !NT.uid || !file) return false;
+    try {
+      var mime = String(file.type || ""), ext = "jpg";
+      if (type === "video") ext = /quicktime/.test(mime) ? "mov" : /webm/.test(mime) ? "webm" : "mp4";
+      else ext = /png/.test(mime) ? "png" : /webp/.test(mime) ? "webp" : "jpg";
+      var path = NT.uid + "/" + Date.now() + "." + ext;
+      var opts = { cacheControl: "3600" };
+      if (mime) opts.contentType = mime;
+      var up = await sb.storage.from("stories").upload(path, file, opts);
+      if (up.error) throw up.error;
+      var url = sb.storage.from("stories").getPublicUrl(path).data.publicUrl;
+      var ins = await sb.from("stories").insert({ user_id: NT.uid, type: type, url: url, path: path, caption: caption || null }).select().single();
+      if (ins.error) { await sb.storage.from("stories").remove([path]); throw ins.error; }
+      NT.stories.push(ins.data);
+      return true;
+    } catch (e) { return false; }
+  };
+  NT.delStory = async function (id) {
+    var st = NT.stories.filter(function (s) { return s.id === id; })[0];
+    if (!st || !sb) return;
+    NT.stories = NT.stories.filter(function (s) { return s.id !== id; });
+    try {
+      await sb.from("stories").delete().eq("id", id);
+      await sb.storage.from("stories").remove([st.path]);
+    } catch (e) {}
+  };
+
+  async function onSession(ev, session) {
+    if (ev === "PASSWORD_RECOVERY") NT.mode = "reset";
+    if (!session) {
+      stopRealtime();
+      NT.uid = null; NT.isDev = false; NT.devTarget = ""; NT.devInfo = null; NT.devIdText = ""; NT._cv = null; NT.people = {}; NT.myAdds = []; NT.theirAdds = []; NT.codeCache = {}; NT.msgs = {}; NT.stories = []; NT.viewed = {}; NT.viewCount = {};
+      loadedFor = null; NT.ready = true; changed(); return;
+    }
+    if (loadedFor === session.user.id && NT.me && ev !== "PASSWORD_RECOVERY") { NT.ready = true; changed(); return; }
+    NT.uid = session.user.id;
+    await loadAll(true);
+    await Promise.all([loadMessages(), loadStories(), loadTtl(), loadDev()]);
+    sb.rpc("purge_expired").then(function () {});
+    loadedFor = NT.uid; NT.ready = true;
+    startRealtime();
+    changed();
+  }
+  async function run(fn, ok) {
+    try { var r = await fn(); if (r && r.error && r.error.code !== "23505") throw r.error; await loadAll(false); if (ok) toast(ok); changed(); }
+    catch (e) { toast("Belum berhasil, coba lagi sebentar lagi."); }
+  }
+
+  /* ---------- proses pilih foto profil ---------- */
+  function cropAvatar(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var size = 320;
+        var minSide = Math.min(img.width, img.height);
+        var sx = Math.floor((img.width - minSide) / 2);
+        var sy = Math.floor((img.height - minSide) / 2);
+        var c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        c.getContext("2d").drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        c.toBlob(function (b) { if (b) cb(b); else toast("Gagal memproses gambar."); }, "image/jpeg", 0.86);
+      };
+      img.onerror = function () { toast("Gagal memproses gambar."); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { toast("Gagal membaca file foto."); };
+    reader.readAsDataURL(file);
+  }
+
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "devId") { var v = e.target.value.replace(/\D/g, "").slice(0, 6); if (v !== e.target.value) e.target.value = v; NT.devIdText = v; }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.target.id === "devId" && e.key === "Enter") { e.preventDefault(); NT.devPick(e.target.value); }
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.id === "devTarget") { NT.devTarget = e.target.value; return; }
+    if (e.target.id === "coverFile") {
+      var cf = e.target.files && e.target.files[0];
+      if (!cf) return;
+      NT.setCover(NT.devTarget || NT.uid, cf);
+      return;
+    }
+    if (e.target.id === "avatarFile") {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.type.indexOf("image/") !== 0) {
+        toast("Pilih file gambar yang valid.");
+        return;
+      }
+      cropAvatar(file, function (blob) {
+        toast("Mengunggah foto…");
+        NT.setAvatar(blob);
+      });
+    }
+  });
+
+  /* ---------- interaksi ---------- */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-nt],[data-ntmode],#logout,#ntshow,#ntforgot");
+    if (!b) return;
+    var act = b.dataset.nt;
+    if (act === "pick-avatar") {
+      var inp = $("#avatarFile");
+      if (inp) { inp.value = ""; inp.click(); }
+      return;
+    }
+    if (act === "del-avatar") { NT.setAvatar(null); return; }
+    if (act === "dev-find") { NT.devPick($("#devId") ? $("#devId").value : NT.devIdText); return; }
+    if (act === "dev-self") { NT.devTarget = ""; NT.devInfo = null; NT.devIdText = ""; NT.onChange(); return; }
+    if (act === "pick-cover") {
+      if (!NT.isDev) return;
+      var ci2 = $("#coverFile");
+      if (ci2) { ci2.value = ""; ci2.click(); }
+      return;
+    }
+    if (act === "del-cover") { if (NT.isDev) NT.setCover(NT.devTarget || NT.uid, null); return; }
+    if (act === "notif") {
+      if (!("Notification" in window)) { toast("Browser ini tidak mendukung notifikasi"); return; }
+      Notification.requestPermission().then(function (p) { toast(p === "granted" ? "Notifikasi diaktifkan" : "Notifikasi tidak diizinkan"); NT.onChange(); });
+      return;
+    }
+    if (!sb) return;
+    if (act === "savebio") { NT.setBio($("#bio").value); return; }
+    if (act === "toggleseen") { NT.setSeen(NT.people[NT.uid].showSeen === false); return; }
+    if (b.dataset.ntmode) { NT.mode = b.dataset.ntmode; NT.notice = ""; renderLogin(); return; }
+    if (b.id === "logout" || act === "signout") { sb.auth.signOut(); return; }
+    if (b.id === "ntshow") {
+      var p = $("#ntp"), show = p.type === "password";
+      p.type = show ? "text" : "password"; b.textContent = show ? "Sembunyikan" : "Lihat"; b.setAttribute("aria-pressed", String(show)); return;
+    }
+    if (b.id === "ntforgot") {
+      var em = $("#nte").value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(em)) { setMsg("Isi email dulu, lalu tekan Lupa kata sandi."); return; }
+      sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname }).then(function (r) {
+        setMsg(r.error ? "Belum bisa mengirim tautan. Coba lagi sebentar lagi." : "Jika email terdaftar, tautan untuk mengatur ulang kata sandi sudah dikirim.", !r.error);
+      });
+      return;
+    }
+    var uid = b.dataset.uid;
+    if (act === "chat") { if (NT.openChatWith) NT.openChatWith(uid); return; }
+    if (act === "copy") {
+      var code = b.dataset.code;
+      try { navigator.clipboard.writeText(code).then(function () { toast("ID disalin"); }, function () { toast("Salin manual: " + code); }); } catch (x) { toast("Salin manual: " + code); }
+    } else if (act === "add") {
+      var accept = rel(uid) === "incoming"; b.disabled = true;
+      run(function () { return sb.from("friend_adds").insert({ user_id: NT.uid, friend_id: uid }); }, accept ? "Kalian sudah berteman" : "Permintaan pertemanan terkirim");
+    } else if (act === "remove") {
+      b.disabled = true;
+      run(function () { return sb.from("friend_adds").delete().eq("user_id", NT.uid).eq("friend_id", uid); }, "Dihapus");
+    }
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "ntq") {
+      NT.query = e.target.value.replace(/\D/g, "").slice(0, 6);
+      if (NT.codeCache[NT.query] && NT.codeCache[NT.query].s === "err") delete NT.codeCache[NT.query];
+      NT.onChange();
+    }
+  });
+  document.addEventListener("submit", function (e) {
+    var id = e.target.id;
+    if (id !== "ntauth" && id !== "ntreset") return;
+    e.preventDefault();
+    var btn = e.target.querySelector("button[type=submit]"), pw = $("#ntp").value;
+    if (id === "ntreset") {
+      if (pw.length < 6) return setMsg("Kata sandi minimal 6 karakter.");
+      btn.disabled = true;
+      sb.auth.updateUser({ password: pw }).then(function (r) {
+        if (r.error) { btn.disabled = false; return setMsg("Belum bisa menyimpan kata sandi. Coba lagi."); }
+        NT.mode = "masuk"; toast("Kata sandi diperbarui"); changed();
+      });
+      return;
+    }
+    var reg = NT.mode === "daftar", em = $("#nte").value.trim(), name = reg ? $("#ntn").value.trim().replace(/\s+/g, " ") : "";
+    if (reg && name.length < 2) return setMsg("Nama minimal 2 huruf.");
+    if (!/^\S+@\S+\.\S+$/.test(em)) return setMsg("Isi email dengan format yang benar.");
+    if (pw.length < 6) return setMsg("Kata sandi minimal 6 karakter.");
+    btn.disabled = true;
+    var p = reg
+      ? sb.auth.signUp({ email: em, password: pw, options: { data: { name: name }, emailRedirectTo: location.origin + location.pathname } })
+      : sb.auth.signInWithPassword({ email: em, password: pw });
+    p.then(function (r) {
+      btn.disabled = false;
+      if (r.error) {
+        var m = String(r.error.message || "");
+        return setMsg(/not confirmed/i.test(m) ? "Email belum dikonfirmasi. Cek kotak masuk emailmu." : /already registered/i.test(m) ? "Email ini sudah terdaftar. Coba masuk." : reg ? "Akun belum bisa dibuat. Coba lagi sebentar lagi." : "Email atau kata sandi salah.");
+      }
+      if (reg && !r.data.session) { NT.notice = "Kami mengirim email konfirmasi ke " + em + ". Buka emailnya, lalu masuk."; NT.mode = "masuk"; renderLogin(); }
+    });
+  });
+
+  /* Teman & story diperbarui tiap 20 detik; pesan lewat Realtime, disinkronkan ulang saat tab aktif lagi */
+  setInterval(function () {
+    if (NT.me && !document.hidden && sb) Promise.all([loadAll(false), loadStories()]).then(function () { NT.onChange(); });
+  }, 20000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && NT.me && sb) { NT.touch(); loadMessages().then(function () { NT.onChange(); }); }
+  });
+  window.addEventListener("online", function () {
+    if (NT.me && sb) loadMessages().then(function () { NT.onChange(); });
+  });
+
+  /* ---------- mulai ---------- */
+  updateHeader();
+  renderLogin();
+  if (configured() && window.supabase) {
+    sb = NT.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    sb.auth.onAuthStateChange(function (ev, session) { setTimeout(function () { onSession(ev, session); }, 0); });
+  } else { NT.ready = true; renderLogin(); }
+})();
+</script>
+<script>
+(function () {
+  var I = {
+    pesan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3c5 0 9 3.3 9 7.5S17 18 12 18c-1 0-2-.1-2.900-.4L5 20l1-3.500C4.200 15.200 3 13 3 10.500 3 6.300 7 3 12 3z"/><path d="M8 9.500h8M8 12.500h5" stroke-linecap="round"/></svg>',
+    story: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.500" cy="6.500" r="1" fill="currentColor"/></svg>',
+    kontak: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.500 3-6 6.500-6s6.500 2.500 6.500 6M16 4.500a3.500 3.500 0 010 7M18 14.500c2 .7 3.500 2.700 3.500 5.500"/></svg>',
+    panggilan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>',
+    playlist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></svg>',
+    profil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg>'
+  };
+  var TABS = [["pesan", "Pesan"], ["story", "Story"], ["kontak", "Kontak"], ["panggilan", "Panggilan"], ["playlist", "My Playlist"], ["profil", "Profil"]];
+  var tracks = [["Lagu Pagi", "Playlist pribadi · 3:21"], ["Senja di Padang", "Playlist pribadi · 4:05"], ["Fokus Kerja", "Playlist pribadi · 2:48"], ["Jalan Malam", "Playlist pribadi · 3:37"]];
+  var calls = [];
+  var polls = [{ q: "Kapan kita mabar?", o: [["Sabtu malam", 4], ["Minggu sore", 2]], voted: -1 }];
+
+  var tab = "pesan", filter = "", playing = -1, openChat = null;
+  var storyDraft = null, viewing = null, storyTimer = null, typingSig = "", typingTimer = null;
+
+  var $ = function (s) { return document.querySelector(s); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function toast(msg) {
+    var t = document.createElement("div"); t.className = "toast"; t.textContent = msg; $("#app").appendChild(t);
+    setTimeout(function () { t.remove(); }, 2000);
+  }
+  function timeAgo(ts) {
+    var s = Math.max(1, Math.floor((Date.now() - Date.parse(ts)) / 1000));
+    if (s < 60) return "Baru saja";
+    var m = Math.floor(s / 60);
+    if (m < 60) return m + " mnt lalu";
+    return Math.floor(m / 60) + " jam lalu";
+  }
+  function fmtTime(ts) {
+    var d = new Date(ts), n = new Date();
+    if (d.toDateString() === n.toDateString()) return d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(".", ":");
+    return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" });
+  }
+
+  /* polling masih disimpan lokal */
+  function save() { try { localStorage.setItem("nextalk", JSON.stringify({ polls: polls })); } catch (e) {} }
+  try {
+    var s = JSON.parse(localStorage.getItem("nextalk") || "null");
+    if (s && s.polls) polls = s.polls;
+  } catch (e) {}
+
+  /* ---------- navigasi + badge pesan baru ---------- */
+  function renderNav() {
+    var un = NT.totalUnread ? NT.totalUnread() : 0;
+    $("#nav").innerHTML = TABS.map(function (t) {
+      var cur = tab === t[0] || (tab === "polling" && t[0] === "pesan");
+      var badge = t[0] === "pesan" && un > 0 ? '<i class="nbadge">' + (un > 99 ? "99+" : un) + "</i>" : "";
+      return '<button data-tab="' + t[0] + '"' + (cur ? ' aria-current="page"' : "") + ">" + I[t[0]] + "<span>" + t[1] + "</span>" + badge + "</button>";
+    }).join("");
+    document.title = (un > 0 ? "(" + un + ") " : "") + "chatin";
+  }
+
+  /* ---------- story ---------- */
+  function openStoryPicker(accept) {
+    var inp = $("#storyFile");
+    if (!inp) return;
+    inp.accept = accept || "image/*,video/*";
+    inp.value = "";
+    inp.click();
+  }
+  function compressImage(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var max = 1080, w = img.width, h = img.height;
+        if (w > max || h > max) {
+          if (w > h) { h = Math.round(h * max / w); w = max; }
+          else { w = Math.round(w * max / h); h = max; }
+        }
+        var c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        c.toBlob(function (b) { cb(b || file); }, "image/jpeg", 0.82);
+      };
+      img.onerror = function () { cb(file); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { cb(file); };
+    reader.readAsDataURL(file);
+  }
+  function stopStoryTimer() { if (storyTimer) { clearInterval(storyTimer); storyTimer = null; } }
+  function closeDraft() {
+    if (storyDraft && storyDraft.src) { try { URL.revokeObjectURL(storyDraft.src); } catch (e) {} }
+    storyDraft = null;
+    renderStoryOverlay();
+  }
+  function closeViewer() { viewing = null; renderStoryOverlay(); renderView(); renderNav(); }
+  function viewList() { return viewing ? NT.storiesOf(viewing.uid) : []; }
+  function goNextStory() {
+    if (viewing && viewing.idx + 1 < viewList().length) { viewing.idx++; renderStoryOverlay(); }
+    else closeViewer();
+  }
+
+  function renderStoryOverlay() {
+    var host = $("#storyHost");
+    if (!host) return;
+    stopStoryTimer();
+
+    if (storyDraft) {
+      var mediaHtml = storyDraft.type === "video"
+        ? '<video src="' + esc(storyDraft.src) + '" autoplay loop muted playsinline controls></video>'
+        : '<img src="' + esc(storyDraft.src) + '" alt="Pratinjau story">';
+      host.innerHTML =
+        '<section class="story-overlay" aria-label="Buat Story">' +
+          '<div class="story-overlay-hdr">' +
+            '<button class="story-glass-btn" id="closeDraft" aria-label="Batal">✕</button>' +
+            '<div style="flex:1;font-weight:700;font-size:15px">Buat Story (' + (storyDraft.type === "video" ? "Video" : "Foto") + ')</div>' +
+            '<button class="btn sm ghost" id="changeDraftMedia" style="color:#fff">Ganti</button>' +
+          '</div>' +
+          '<div class="story-stage">' + mediaHtml + '</div>' +
+          '<form class="story-footer" id="storyForm">' +
+            '<input id="storyCap" maxlength="140" placeholder="Tambahkan keterangan…" value="' + esc(storyDraft.caption || "") + '" autocomplete="off">' +
+            '<button class="btn" type="submit">Bagikan</button>' +
+          '</form>' +
+        '</section>';
+      return;
+    }
+
+    var list = viewList();
+    if (!viewing || viewing.idx < 0 || viewing.idx >= list.length) {
+      viewing = null;
+      host.innerHTML = "";
+      return;
+    }
+
+    var st = list[viewing.idx], own = st.user_id === NT.uid, p = NT.person(st.user_id);
+    NT.markStoryViewed(st);
+    var bars = list.map(function (_, idx) {
+      return '<div class="story-bar"><i id="sbar-' + idx + '" style="width:' + (idx < viewing.idx ? "100%" : "0%") + '"></i></div>';
+    }).join("");
+    var stageMedia = st.type === "video"
+      ? '<video id="storyVid" src="' + esc(st.url) + '" autoplay playsinline></video>'
+      : '<img src="' + esc(st.url) + '" alt="Story">';
+    var views = own ? " · 👁 " + (NT.viewCount[st.id] || 0) : "";
+
+    host.innerHTML =
+      '<section class="story-overlay" aria-label="Lihat Story">' +
+        '<div class="story-bars">' + bars + '</div>' +
+        '<div class="story-overlay-hdr">' +
+          '<span class="circle sm pink">' + NT.avatarHtml(st.user_id, p.name) + '</span>' +
+          '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">' + NT.nameHtml(p) + '</div><div style="font-size:11.5px;color:rgba(255,255,255,0.72)">' + esc(timeAgo(st.created_at)) + views + '</div></div>' +
+          (own ? '<button class="story-glass-btn" id="delStory" aria-label="Hapus story" title="Hapus story"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>' : "") +
+          '<button class="story-glass-btn" id="closeViewer" aria-label="Tutup">✕</button>' +
+        '</div>' +
+        '<div class="story-stage">' +
+          stageMedia +
+          '<div class="story-nav-zones"><div id="prevStory"></div><div id="nextStory"></div></div>' +
+          (st.caption ? '<div class="story-cap-pill">' + esc(st.caption) + '</div>' : '') +
+        '</div>' +
+      '</section>';
+
+    var barEl = document.getElementById("sbar-" + viewing.idx);
+    if (st.type === "video") {
+      var vid = document.getElementById("storyVid");
+      if (vid) {
+        vid.addEventListener("timeupdate", function () {
+          if (vid.duration && barEl) barEl.style.width = Math.min(100, (vid.currentTime / vid.duration) * 100) + "%";
+        });
+        vid.addEventListener("ended", goNextStory);
+      }
+    } else {
+      var start = Date.now(), dur = 5000;
+      storyTimer = setInterval(function () {
+        var pct = Math.min(100, ((Date.now() - start) / dur) * 100);
+        if (barEl) barEl.style.width = pct + "%";
+        if (pct >= 100) { stopStoryTimer(); goNextStory(); }
+      }, 50);
+    }
+  }
+
+  /* ---------- daftar chat ---------- */
+  function previewOf(m) { if (m.deleted_at) return "🚫 Pesan dihapus"; return (m.sender_id === NT.uid ? "Kamu: " : "") + m.body; }
+  function chatRows() {
+    var f = filter.trim().toLowerCase();
+    return NT.friends().filter(function (p) { return p.name.toLowerCase().indexOf(f) > -1; }).map(function (p) {
+      var l = (NT.msgs[p.uid] || []).filter(NT.vis), last = l[l.length - 1];
+      return { p: p, last: last, t: last ? Date.parse(last.created_at) : 0, u: NT.unread(p.uid) };
+    }).sort(function (a, b) { return (b.t - a.t) || a.p.name.localeCompare(b.p.name); });
+  }
+
+  function renderView() {
+    var v = $("#view"), h = "";
+    if (tab === "pesan") {
+      var rows = chatRows(), room = (NT.msgs.room || []).filter(NT.vis), rl = room[room.length - 1];
+      var roomSub = (NT.onlineCount() || 1) + " online" + (rl ? " · " + (rl.sender_id === NT.uid ? "Kamu" : (rl.sender_name || "Pengguna")) + ": " + rl.body : " · Obrolan terbuka");
+      h += '<div class="title-row"><h2>Pesan</h2><span class="live">LIVE</span></div>';
+      h += '<input class="search" id="q" type="search" placeholder="Cari nama atau ID 6 digit…" value="' + esc(filter) + '" autocomplete="off">';
+      h += NT.idResultHtml(filter);
+      h += '<button class="feature" data-go="playlist"><span class="circle pink">♫</span><span class="meta"><div class="row-title">My Playlist</div><div class="row-sub">Musik pribadi di perangkat ini</div></span><span>↗</span></button>';
+      h += '<button class="feature" data-go="polling"><span class="circle pink">☷</span><span class="meta"><div class="row-title">Polling</div><div class="row-sub">Buat pertanyaan dan kumpulkan suara</div></span><span>↗</span></button>';
+      h += '<div class="list"><button class="item pub" data-chat="room"><span class="circle yellow">#</span><span class="meta"><div class="row-title">Room Public</div><div class="row-sub">' + esc(roomSub) + '</div></span><span class="dot on"></span></button>';
+      h += rows.map(function (r) {
+        var side = '<span class="side">' + (r.last ? '<small>' + esc(fmtTime(r.last.created_at)) + '</small>' : "") + (r.u > 0 ? '<i class="ubadge">' + (r.u > 99 ? "99+" : r.u) + '</i>' : '<span class="dot ' + (NT.isOnline(r.p.uid) ? "on" : "off") + '"></span>') + '</span>';
+        return '<button class="item' + (r.u > 0 ? " unread" : "") + '" data-chat="' + esc(r.p.uid) + '"><span class="circle">' + NT.avatarHtml(r.p.uid, r.p.name, r.p.avatar) + '</span><span class="meta"><div class="row-title">' + NT.nameHtml(r.p) + '</div><div class="row-sub">' + esc(r.last ? previewOf(r.last) : "Belum ada pesan") + '</div></span>' + side + '</button>';
+      }).join("") + "</div>";
+      if (!NT.friends().length) h += '<div class="empty">Belum ada teman untuk diajak ngobrol. Tambahkan teman lewat tab Kontak, lalu chat-nya muncul di sini.</div>';
+      else if (filter.trim() && !rows.length && !/^\d{6}$/.test(filter)) h += '<div class="empty">Tidak ada yang cocok dengan “' + esc(filter) + '”.</div>';
+    } else if (tab === "polling") {
+      h += '<div class="title-row"><h2>Polling</h2><button class="btn ghost" data-go="pesan">Kembali</button></div>';
+      h += '<div class="panel"><input class="field" id="pq" placeholder="Tulis pertanyaan"><input class="field" id="po1" placeholder="Pilihan 1"><input class="field" id="po2" placeholder="Pilihan 2"><button class="btn" id="pmake">Buat polling</button></div>';
+      h += polls.map(function (p, i) {
+        var tot = p.o.reduce(function (a, b) { return a + b[1]; }, 0) || 1;
+        return '<div class="panel"><div class="row-title">' + esc(p.q) + "</div>" + p.o.map(function (o, j) {
+          return '<button class="opt" data-vote="' + i + "," + j + '"><i style="width:' + Math.round(o[1] / tot * 100) + '%"></i><span>' + esc(o[0]) + "</span><span>" + o[1] + " suara</span></button>";
+        }).join("") + "</div>";
+      }).join("");
+    } else if (tab === "story") {
+      var mine = NT.storiesOf(NT.uid), hasSt = mine.length > 0, latest = hasSt ? mine[mine.length - 1] : null;
+      var meName = NT.me ? NT.me.name : "Kamu";
+      var thumbHtml = !hasSt
+        ? NT.avatarInner(meName)
+        : (latest.type === "video" ? '<video src="' + esc(latest.url) + '" muted playsinline></video>' : '<img src="' + esc(latest.url) + '" alt="Story kamu">');
+
+      h += '<div class="title-row"><h2>Story</h2><button class="btn sm" data-pick-story="all">+ Buat Story</button></div>';
+      h += '<div class="stories">';
+      h += '<button class="story' + (hasSt ? ' has-story' : '') + '" id="myStoryRing"><span class="circle">' + thumbHtml + '</span><span class="sname">Kamu</span></button>';
+      if (hasSt) h += '<button class="story" data-pick-story="all"><span class="circle" style="font-size:24px;color:var(--accent)">+</span><span class="sname">Tambah</span></button>';
+      var users = NT.storyUsers();
+      users.forEach(function (u) {
+        var p = NT.person(u), seen = NT.allViewed(u);
+        h += '<button class="story' + (seen ? "" : " has-story") + '" data-story-user="' + esc(u) + '"><span class="circle">' + NT.avatarHtml(u, p.name, p.avatar) + '</span><span class="sname">' + esc(p.name.split(" ")[0]) + '</span></button>';
+      });
+      h += '</div>';
+      if (!users.length) h += '<div class="row-sub wrap" style="margin:-4px 4px 14px">Belum ada story dari teman. Story teman yang aktif akan muncul di baris ini.</div>';
+
+      if (hasSt) {
+        h += '<div class="lbl" style="margin-top:6px">Story aktif kamu (' + mine.length + ')</div>';
+        h += '<div class="story-grid">' + mine.map(function (st, idx) {
+          var cardMedia = st.type === "video" ? '<video src="' + esc(st.url) + '" muted playsinline></video>' : '<img src="' + esc(st.url) + '" alt="Story">';
+          return '<button class="story-card" data-view-story="' + idx + '">' +
+            cardMedia +
+            '<span class="story-card-badge">' + (st.type === "video" ? "▶ Video" : "📷 Foto") + '</span>' +
+            '<div class="story-card-info">' +
+              (st.caption ? '<div class="story-card-cap">' + esc(st.caption) + '</div>' : '') +
+              '<div class="story-card-time"><span>' + esc(timeAgo(st.created_at)) + '</span><span>👁 ' + (NT.viewCount[st.id] || 0) + '</span></div>' +
+            '</div>' +
+          '</button>';
+        }).join("") + '</div>';
+      } else {
+        h += '<div class="panel" style="text-align:center;padding:26px 18px">' +
+          '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Bagikan momenmu</div>' +
+          '<div class="row-sub wrap">Buat story dengan foto atau video. Story aktif 24 jam dan bisa dilihat teman-temanmu.</div>' +
+          '<div class="story-pick-row">' +
+            '<button class="btn sm" data-pick-story="image/*">📷 Pilih Foto</button>' +
+            '<button class="btn sm ghost" data-pick-story="video/*">🎥 Pilih Video</button>' +
+          '</div>' +
+        '</div>';
+      }
+    } else if (tab === "kontak") {
+      h += NT.kontakHtml();
+    } else if (tab === "panggilan") {
+      h += '<div class="title-row"><h2>Panggilan</h2></div>' + (calls.length ? '<div class="list">' + calls.map(function (c) {
+        return '<button class="item" data-call="' + esc(c[0]) + '"><span class="circle">' + esc(c[0].slice(0, 2).toUpperCase()) + '</span><span class="meta"><div class="row-title">' + esc(c[0]) + '</div><div class="row-sub">' + esc(c[1]) + '</div></span><span>☎</span></button>';
+      }).join("") + "</div>" : '<div class="empty">Belum ada riwayat panggilan.</div>');
+    } else if (tab === "playlist") {
+      h += '<div class="title-row"><h2>My Playlist</h2></div><div class="list">' + tracks.map(function (t, i) {
+        return '<button class="item track' + (playing === i ? " playing" : "") + '" data-track="' + i + '"><span class="circle pink">' + (playing === i ? "❚❚" : "▶") + '</span><span class="meta"><div class="row-title">' + esc(t[0]) + '</div><div class="row-sub">' + esc(t[1]) + '</div></span></button>';
+      }).join("") + "</div>";
+    } else {
+      h += NT.profilHtml();
+    }
+    v.innerHTML = h;
+    if (tab === "profil") NT.mountCover();
+  }
+
+  /* ---------- layar chat ---------- */
+  function chatName() {
+    return openChat === "room" ? "Room Public" : NT.person(openChat).name;
+  }
+  function tickHtml(m) {
+    if (m.failed) return '<span class="tk fail">Gagal terkirim · ketuk untuk kirim ulang</span>';
+    if (m.pending) return '<span class="tk">…</span>';
+    if (openChat === "room") return "";
+    return m.read_at ? '<span class="tk read" title="Dibaca">✓✓</span>' : '<span class="tk" title="Terkirim">✓</span>';
+  }
+  function qHtml(m) {
+    if (!m.reply_to) return "";
+    var o = NT.find(m.reply_to);
+    return '<div class="quote" data-q="' + esc(m.reply_to) + '"><b>' + (o ? (o.sender_id === NT.uid ? "Kamu" : esc(NT.person(o.sender_id).name)) : "") + '</b>' + (o && !o.deleted_at ? esc(o.body.slice(0, 80)) : "Pesan tidak tersedia") + '</div>';
+  }
+  function rxHtml(m) {
+    var r = m.reactions || {}, c = {};
+    Object.keys(r).forEach(function (u) { c[r[u]] = (c[r[u]] || 0) + 1; });
+    var ks = Object.keys(c);
+    return ks.length ? '<div class="rx">' + ks.map(function (e) { return '<button data-rx="' + esc(m.id) + '" data-e="' + esc(e) + '"' + (r[NT.uid] === e ? ' class="me"' : "") + '>' + esc(e) + (c[e] > 1 ? " " + c[e] : "") + '</button>'; }).join("") + '</div>' : "";
+  }
+  function bubbleHtml(m) {
+    var mine = m.sender_id === NT.uid, isRoom = openChat === "room", del = !!m.deleted_at;
+    var meta = '<div class="bt">' + (m.expires_at ? '<span>⏱</span>' : "") + '<span>' + esc(fmtTime(m.created_at)) + '</span>' + (mine ? tickHtml(m) : "") + '</div>';
+    var body = del ? '<i class="del">🚫 Pesan ini telah dihapus</i>' : qHtml(m) + esc(m.body);
+    var at = ' id="m-' + esc(m.id) + '"' + (m.failed ? ' data-retry="' + esc(m.id) + '"' : (m.pending ? "" : ' data-mid="' + esc(m.id) + '"'));
+    var tail = (del ? "" : rxHtml(m)) + meta;
+    if (mine) return '<div class="bubble mine' + (m.failed ? " failed" : "") + '"' + at + '>' + body + tail + '</div>';
+    if (!isRoom) return '<div class="bubble them"' + at + '>' + body + tail + '</div>';
+    var sp = NT.people[m.sender_id];
+    var nm = sp ? sp.name : (m.sender_name || "Pengguna");
+    var av = sp && sp.avatar ? sp.avatar : (m.sender_avatar || "");
+    var ver = sp ? sp.verified : m.sender_verified === true;
+    return '<div class="brow"><span class="circle xs">' + NT.avatarHtml(m.sender_id, nm, av) + '</span><div class="bubble them"' + at + '><small>' + esc(nm) + (ver ? NT.badge : "") + '</small>' + body + tail + '</div></div>';
+  }
+  function typingText(names) {
+    if (!names.length) return "";
+    if (openChat === "room") return names.length === 1 ? names[0] + " sedang mengetik" : names.length === 2 ? names.join(" dan ") + " sedang mengetik" : "Beberapa orang sedang mengetik";
+    return "sedang mengetik";
+  }
+  function refreshChat(force) {
+    var box = $("#msgs");
+    if (!box || !openChat) return;
+    var hist = (NT.msgs[openChat] || []).filter(NT.vis), names = NT.typingNames();
+    typingSig = names.join("|");
+    var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+    var tl = NT.ttl[openChat], html = (tl ? '<div class="ttlb">⏱ Pesan hilang otomatis: ' + (TL[tl] || tl + " dtk") + '</div>' : "") + (hist.length ? hist.map(bubbleHtml).join("") : '<div class="empty">Mulai percakapan dengan ' + esc(chatName()) + ".</div>");
+    if (names.length) html += '<div class="typing"><span class="dots"><i></i><i></i><i></i></span>' + esc(typingText(names)) + '</div>';
+    box.innerHTML = html; applyWp();
+    if (force || nearBottom) box.scrollTop = box.scrollHeight;
+    var sub = $("#chSub"), dot = $("#chDot");
+    if (!sub || !dot) return;
+    if (openChat === "room") {
+      sub.className = "hdr-sub on"; sub.textContent = (NT.onlineCount() || 1) + " online"; dot.className = "dot on";
+    } else {
+      var on = NT.isOnline(openChat);
+      sub.className = "hdr-sub" + (names.length || on ? " on" : "");
+      sub.textContent = names.length ? "sedang mengetik…" : (on ? "online" : seenText(openChat));
+      dot.className = "dot " + (on ? "on" : "off");
+    }
+  }
+  function buildChat() {
+    var host = $("#chatHost");
+    if (!openChat) { host.innerHTML = ""; return; }
+    var isRoom = openChat === "room", p = isRoom ? null : NT.person(openChat);
+    var lead = isRoom ? '<span class="circle sm yellow">#</span>' : '<span class="circle sm">' + NT.avatarHtml(p.uid, p.name, p.avatar) + '</span>';
+    host.innerHTML = '<section class="chat"><header class="hdr"><button class="icon-btn" id="back" aria-label="Kembali"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' + lead +
+      '<div class="hdr-title"><h1>' + (isRoom ? "Room Public" : NT.nameHtml(p)) + '</h1><div class="hdr-sub" id="chSub"></div></div>' + (isRoom ? "" : '<button class="icon-btn" data-cv="' + esc(openChat) + '|0" aria-label="Panggilan suara">📞</button><button class="icon-btn" data-cv="' + esc(openChat) + '|1" aria-label="Panggilan video">🎥</button>') + '<button class="icon-btn" data-menu="1" aria-label="Menu chat">⋮</button><span class="dot off" id="chDot"></span></header>' +
+      '<div class="msgs" id="msgs"></div>' +
+      '<div class="rbar" id="rb" hidden></div><form class="composer" id="cf"><input id="ci" placeholder="Tulis pesan…" autocomplete="off" maxlength="2000"><button class="btn" type="submit">Kirim</button></form></section>';
+    if (!isRoom) NT.markRead(openChat);
+    NT.openTyping(openChat);
+    refreshChat(true);
+    clearInterval(typingTimer);
+    typingTimer = setInterval(function () {
+      if (!openChat) return;
+      if (NT.typingNames().join("|") !== typingSig) refreshChat();
+    }, 1000);
+    renderNav();
+  }
+  function openChatKey(k) { openChat = k; replyTo = null; buildChat(); }
+  function closeChat() {
+    openChat = null;
+    clearInterval(typingTimer); typingTimer = null;
+    NT.closeTyping();
+    $("#chatHost").innerHTML = "";
+    renderView(); renderNav();
+  }
+  NT.isChatOpen = function (k) { return openChat === k; };
+  NT.openChatWith = function (uid) { tab = "pesan"; filter = ""; renderView(); openChatKey(uid); };
+  NT.onTyping = function () { if (openChat) refreshChat(); };
+
+  function sendMsg(text) {
+    NT.send(openChat, text, replyTo ? replyTo.id : null); replyTo = null; renderReply();
+    refreshChat(true);
+    var ci = $("#ci"); if (ci) ci.focus();
+  }
+
+  /* ---------- v4: aksi pesan, balas, pesan hilang, wallpaper ---------- */
+  var replyTo = null, TL = { 3600: "1 jam", 86400: "24 jam", 604800: "7 hari" }, wps = {};
+  var WP = { senja: "linear-gradient(160deg,#fda4af,#fcd34d)", laut: "linear-gradient(160deg,#67e8f9,#3b82f6)", hutan: "linear-gradient(160deg,#86efac,#047857)", lavender: "linear-gradient(160deg,#ddd6fe,#a78bfa)", malam: "linear-gradient(160deg,#1e293b,#0f172a)", kertas: "#f5efe0" };
+  try { wps = JSON.parse(localStorage.getItem("chatin_wp") || "{}"); } catch (e) {}
+  function seenText(u) {
+    var s = NT.person(u).seen; if (!s) return "offline";
+    var d = new Date(s), n = new Date(), t = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(".", ":");
+    var dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
+    return "terakhir dilihat " + (dd < 1 ? "hari ini " + t : dd === 1 ? "kemarin " + t : d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" }) + " " + t);
+  }
+  function showSheet(h) {
+    var s = $("#sheetHost");
+    if (!s) { s = document.createElement("div"); s.id = "sheetHost"; $("#app").appendChild(s); }
+    s.innerHTML = h ? '<div class="sheet-bg"><div class="sheet">' + h + '</div></div>' : "";
+  }
+  function renderReply() {
+    var r = $("#rb"); if (!r) return;
+    if (!replyTo) { r.hidden = true; r.innerHTML = ""; return; }
+    r.hidden = false;
+    r.innerHTML = '<span>↩ Membalas <b>' + (replyTo.sender_id === NT.uid ? "Kamu" : esc(NT.person(replyTo.sender_id).name)) + '</b>: ' + esc(replyTo.body.slice(0, 60)) + '</span><button type="button" data-rc="1" aria-label="Batal membalas">✕</button>';
+  }
+  function applyWp() {
+    var b = $("#msgs"), v = openChat && wps[openChat];
+    if (b) b.style.background = v ? (WP[v] || 'url("' + v + '") center/cover') : "";
+  }
+  function saveWp() {
+    try { localStorage.setItem("chatin_wp", JSON.stringify(wps)); } catch (e) { toast("Gambar terlalu besar untuk disimpan"); }
+    applyWp(); showSheet("");
+  }
+  function setWp(v) {
+    if (v === "pick") {
+      var i = document.createElement("input"); i.type = "file"; i.accept = "image/*";
+      i.onchange = function () {
+        var f = i.files[0]; if (!f) return;
+        compressImage(f, function (bl) { var r = new FileReader(); r.onload = function () { wps[openChat] = r.result; saveWp(); }; r.readAsDataURL(bl); });
+      };
+      i.click(); return;
+    }
+    if (v === "none") delete wps[openChat]; else wps[openChat] = v;
+    saveWp();
+  }
+  function msgSheet(id) {
+    var m = NT.find(id); if (!m) return;
+    var mine = m.sender_id === NT.uid, del = !!m.deleted_at, did = ' data-id="' + esc(id) + '"';
+    showSheet((del ? "" : '<div class="emo">' + ["👍", "❤️", "😂", "😮", "😢", "🙏"].map(function (e) { return '<button data-rx="' + esc(id) + '" data-e="' + e + '">' + e + '</button>'; }).join("") + '</div><button data-a="reply"' + did + '>↩ Balas</button><button data-a="copy"' + did + '>⧉ Salin</button>') + '<button data-a="hide"' + did + '>Hapus untuk saya</button>' + (mine && !del ? '<button class="danger" data-a="all"' + did + '>Hapus untuk semua</button>' : ""));
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.classList.contains("sheet-bg")) { showSheet(""); return; }
+    var b = e.target.closest("[data-rx],[data-q],[data-a],[data-rc],[data-menu],[data-m2],[data-ttl],[data-wp],[data-mid]");
+    if (!b) return;
+    var d = b.dataset, m, x;
+    if (d.rx) { NT.react(d.rx, d.e); showSheet(""); }
+    else if (d.q) { x = document.getElementById("m-" + d.q); if (x) { x.scrollIntoView({ block: "center", behavior: "smooth" }); x.classList.add("flash"); setTimeout(function () { x.classList.remove("flash"); }, 1200); } }
+    else if (d.a) {
+      m = NT.find(d.id); showSheet(""); if (!m) return;
+      if (d.a === "reply") { replyTo = m; renderReply(); x = $("#ci"); if (x) x.focus(); }
+      else if (d.a === "copy") { try { navigator.clipboard.writeText(m.body); toast("Disalin"); } catch (z) {} }
+      else if (d.a === "hide") NT.hide(m.id);
+      else if (d.a === "all") NT.delAll(m.id);
+    }
+    else if (d.rc) { replyTo = null; renderReply(); }
+    else if (d.menu) showSheet('<button data-m2="wp">🖼 Wallpaper chat</button>' + (openChat === "room" ? "" : '<button data-m2="ttl">⏱ Pesan hilang: ' + (TL[NT.ttl[openChat]] || "Mati") + '</button>'));
+    else if (d.m2 === "ttl") showSheet([[0, "Mati"], [3600, "1 jam"], [86400, "24 jam"], [604800, "7 hari"]].map(function (o) { return '<button data-ttl="' + o[0] + '">' + o[1] + '</button>'; }).join(""));
+    else if (d.m2 === "wp") showSheet('<div class="wps">' + Object.keys(WP).map(function (k) { return '<button class="sw" data-wp="' + k + '" style="background:' + WP[k] + '" aria-label="' + k + '"></button>'; }).join("") + '</div><button data-wp="pick">Pilih dari galeri…</button><button data-wp="none">Kembalikan default</button>');
+    else if (d.ttl !== undefined) { NT.setTtl(openChat, +d.ttl); showSheet(""); toast(+d.ttl ? "Pesan hilang aktif" : "Pesan hilang dimatikan"); }
+    else if (d.wp) setWp(d.wp);
+    else if (d.mid) { if (String(window.getSelection()).length) return; msgSheet(d.mid); }
+  });
+  setInterval(function () { if (NT.me) NT.onChange(); }, 15000);
+
+  /* ---------- event ---------- */
+  document.addEventListener("change", function (e) {
+    if (e.target.id !== "storyFile") return;
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var isVid = file.type.indexOf("video/") === 0, isImg = file.type.indexOf("image/") === 0;
+    if (!isVid && !isImg) { toast("Pilih file foto atau video yang valid."); return; }
+    var prev = storyDraft ? storyDraft.caption : "";
+    if (storyDraft && storyDraft.src) { try { URL.revokeObjectURL(storyDraft.src); } catch (x) {} }
+    if (isVid) {
+      if (file.size > 50 * 1024 * 1024) { toast("Video maksimal 50 MB."); return; }
+      storyDraft = { type: "video", file: file, src: URL.createObjectURL(file), caption: prev };
+      renderStoryOverlay();
+    } else {
+      compressImage(file, function (blob) {
+        storyDraft = { type: "image", file: blob, src: URL.createObjectURL(blob), caption: prev };
+        renderStoryOverlay();
+      });
+    }
+  });
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-tab],[data-go],[data-chat],[data-retry],[data-vote],[data-track],[data-call],[data-pick-story],[data-view-story],[data-story-user],#myStoryRing,#closeDraft,#changeDraftMedia,#closeViewer,#delStory,#prevStory,#nextStory,#back,#pmake,#menuBtn,#meBtn,#waveBtn");
+    if (!el) return;
+    if (el.dataset.tab) { tab = el.dataset.tab; filter = ""; renderView(); renderNav(); }
+    else if (el.dataset.go) { tab = el.dataset.go; renderView(); renderNav(); }
+    else if (el.dataset.chat) { openChatKey(el.dataset.chat); }
+    else if (el.dataset.retry) { NT.retry(el.dataset.retry); }
+    else if (el.id === "back") { closeChat(); }
+    else if (el.dataset.vote) { var p = el.dataset.vote.split(","); polls[+p[0]].o[+p[1]][1]++; save(); renderView(); }
+    else if (el.dataset.track) { var i = +el.dataset.track; playing = playing === i ? -1 : i; renderView(); toast(playing === i ? "Memutar " + tracks[i][0] : "Dijeda"); }
+    else if (el.dataset.call) toast("Memanggil " + el.dataset.call + "…");
+    else if (el.dataset.pickStory) {
+      openStoryPicker(el.dataset.pickStory === "all" ? "image/*,video/*" : el.dataset.pickStory);
+    }
+    else if (el.id === "myStoryRing") {
+      if (NT.storiesOf(NT.uid).length) { viewing = { uid: NT.uid, idx: 0 }; renderStoryOverlay(); }
+      else openStoryPicker("image/*,video/*");
+    }
+    else if (el.dataset.storyUser) {
+      var su = el.dataset.storyUser, sl = NT.storiesOf(su), start = 0, k;
+      for (k = 0; k < sl.length; k++) { if (!NT.viewed[sl[k].id]) { start = k; break; } }
+      if (sl.length) { viewing = { uid: su, idx: start }; renderStoryOverlay(); }
+    }
+    else if (el.dataset.viewStory !== undefined) { viewing = { uid: NT.uid, idx: +el.dataset.viewStory }; renderStoryOverlay(); }
+    else if (el.id === "closeDraft") closeDraft();
+    else if (el.id === "changeDraftMedia") openStoryPicker("image/*,video/*");
+    else if (el.id === "closeViewer") closeViewer();
+    else if (el.id === "delStory") {
+      var st = viewList()[viewing ? viewing.idx : -1];
+      if (!st) return;
+      stopStoryTimer();
+      NT.delStory(st.id).then(function () {
+        var nl = viewList();
+        if (!nl.length) viewing = null; else if (viewing.idx >= nl.length) viewing.idx = nl.length - 1;
+        renderStoryOverlay(); renderView();
+        toast("Story dihapus");
+      });
+    }
+    else if (el.id === "prevStory") {
+      if (viewing && viewing.idx > 0) viewing.idx--;
+      renderStoryOverlay();
+    }
+    else if (el.id === "nextStory") goNextStory();
+    else if (el.id === "pmake") {
+      var q = $("#pq").value.trim(), a = $("#po1").value.trim(), b = $("#po2").value.trim();
+      if (!q || !a || !b) { toast("Isi pertanyaan dan dua pilihan"); return; }
+      polls.unshift({ q: q, o: [[a, 0], [b, 0]] }); save(); renderView();
+    }
+    else if (el.id === "menuBtn") {
+      var r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      r.dataset.theme = dark ? "light" : "dark";
+    }
+    else if (el.id === "meBtn") { if (openChat) closeChat(); tab = "profil"; renderView(); renderNav(); }
+    else if (el.id === "waveBtn") toast("Pesan suara belum aktif");
+  });
+
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "q") { filter = e.target.value; var pos = filter.length; renderView(); var q = $("#q"); q.focus(); q.setSelectionRange(pos, pos); }
+    else if (e.target.id === "storyCap" && storyDraft) { storyDraft.caption = e.target.value; }
+    else if (e.target.id === "ci" && e.target.value) { NT.sendTyping(); }
+  });
+
+  document.addEventListener("submit", function (e) {
+    if (e.target.id === "cf") { e.preventDefault(); var inp = $("#ci"), t = inp.value.trim(); if (t) { inp.value = ""; sendMsg(t); } }
+    else if (e.target.id === "storyForm" && storyDraft) {
+      e.preventDefault();
+      if (storyDraft.busy) return;
+      var cap = ($("#storyCap") && $("#storyCap").value || "").trim().slice(0, 140);
+      var btn = e.target.querySelector("button[type=submit]"), d = storyDraft;
+      d.busy = true; btn.disabled = true; btn.textContent = "Mengunggah…";
+      NT.addStory(d.type, d.file, cap).then(function (ok) {
+        if (ok) { if (storyDraft === d) closeDraft(); renderView(); toast("Story berhasil dibagikan"); }
+        else {
+          d.busy = false;
+          var b2 = $("#storyForm button[type=submit]"); if (b2) { b2.disabled = false; b2.textContent = "Bagikan"; }
+          toast("Story belum bisa diunggah. Coba lagi.");
+        }
+      });
+    }
+  });
+
+  /* ---------- render ulang saat data real-time berubah ---------- */
+  NT.onChange = function () {
+    renderNav();
+    if (openChat) {
+      if (openChat !== "room" && !document.hidden) NT.markRead(openChat);
+      refreshChat();
+      return;
+    }
+    if (["pesan", "kontak", "profil", "story"].indexOf(tab) < 0) return;
+    var a = document.activeElement, id = a && a.id, st = a && a.selectionStart, en = a && a.selectionEnd;
+    renderView();
+    if (id) { var n = document.getElementById(id); if (n) { n.focus(); try { n.setSelectionRange(st, en); } catch (x) {} } }
+  };
+
+  renderNav(); renderView();
+  NT.onChange();
+})();
+</script>
+<script>
+(function () {
+  /* Tambahkan server TURN di sini agar panggilan tembus jaringan seluler/NAT ketat */
+  var ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+  var sb, inbox = null, chan = {}, st = null, pc = null, loc = null, rem = null, qi = [], tm = null, ti = null;
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function send(peer, type, d) {
+    d = d || {}; d.type = type; d.from = NT.uid;
+    var c = chan[peer], m = { type: "broadcast", event: "sig", payload: d };
+    if (!c) {
+      c = chan[peer] = sb.channel("inbox:" + peer, { config: { broadcast: { self: false } } }); c.q = [];
+      c.subscribe(function (s) { if (s === "SUBSCRIBED") { (c.q || []).forEach(function (x) { c.send(x); }); c.q = null; } });
+    }
+    if (c.q) c.q.push(m); else c.send(m);
+  }
+  function ui() {
+    var h = $("#callHost");
+    if (!st) { if (h) h.remove(); return; }
+    if (!h) { h = document.createElement("div"); h.id = "callHost"; $("#app").appendChild(h); }
+    var p = NT.person(st.peer), inc = st.dir === "in" && st.state === "ringing";
+    var txt = st.state === "live" ? "" : inc ? (st.video ? "Panggilan video masuk" : "Panggilan suara masuk") : st.state === "calling" ? "Memanggil…" : "Menghubungkan…";
+    h.innerHTML = '<section class="call"><video id="rv" autoplay playsinline' + (st.video ? "" : ' style="opacity:0"') + '></video>' + (st.video ? '<video id="lv" autoplay playsinline muted></video>' : "") +
+      '<div class="cinfo"><span class="circle lg">' + NT.avatarHtml(p.uid, p.name, p.avatar) + '</span><h2>' + esc(p.name) + '</h2><p id="ct">' + txt + '</p></div><div class="cbtns">' +
+      (inc ? '<button class="cb grn" data-c="acc" aria-label="Terima">📞</button>' : '<button class="cb' + (st.mute ? " off" : "") + '" data-c="mic" aria-label="Bisukan mikrofon">🎤</button>' + (st.video ? '<button class="cb' + (st.noCam ? " off" : "") + '" data-c="cam" aria-label="Matikan kamera">📷</button>' : "")) +
+      '<button class="cb red" data-c="end" aria-label="Akhiri">✕</button></div></section>';
+    if (loc && $("#lv")) $("#lv").srcObject = loc;
+    if (rem) { $("#rv").srcObject = rem; $("#rv").play().catch(function () {}); }
+  }
+  function end(tell, msg) {
+    if (st && tell) send(st.peer, st.state === "ringing" && st.dir === "in" ? "decline" : "end", { id: st.id });
+    clearTimeout(tm); clearInterval(ti);
+    if (loc) loc.getTracks().forEach(function (t) { t.stop(); });
+    if (pc) pc.close();
+    pc = loc = rem = null; qi = []; st = null; ui();
+    if (msg) NT.toast(msg);
+  }
+  async function startPc() {
+    try { loc = await navigator.mediaDevices.getUserMedia({ audio: true, video: st.video }); }
+    catch (e) { end(true, "Izin mikrofon/kamera ditolak"); return false; }
+    if (!st) { loc.getTracks().forEach(function (t) { t.stop(); }); return false; }
+    pc = new RTCPeerConnection(ICE);
+    loc.getTracks().forEach(function (t) { pc.addTrack(t, loc); });
+    pc.ontrack = function (e) { rem = e.streams[0]; ui(); };
+    pc.onicecandidate = function (e) { if (e.candidate && st) send(st.peer, "ice", { id: st.id, c: e.candidate }); };
+    pc.onconnectionstatechange = function () {
+      if (!pc || !st) return;
+      if (pc.connectionState === "connected") {
+        st.state = "live"; st.t0 = Date.now(); ui(); clearInterval(ti);
+        ti = setInterval(function () { var e = $("#ct"); if (e && st && st.t0) { var s = Math.floor((Date.now() - st.t0) / 1000); e.textContent = ("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + s % 60).slice(-2); } }, 1000);
+      } else if (pc.connectionState === "failed") end(true, "Koneksi gagal");
+    };
+    ui(); return true;
+  }
+  function flush() { qi.splice(0).forEach(function (c) { pc.addIceCandidate(c).catch(function () {}); }); }
+  async function gotOffer() {
+    if (!pc || !st || !st.offer) return;
+    var o = st.offer; st.offer = null;
+    await pc.setRemoteDescription(o); flush();
+    var a = await pc.createAnswer(); await pc.setLocalDescription(a);
+    send(st.peer, "answer", { id: st.id, sdp: pc.localDescription });
+  }
+  async function onSig(d) {
+    if (!d || !d.from || NT.rel(d.from) !== "friend") return;
+    if (d.type === "invite") {
+      if (st) { send(d.from, "busy", { id: d.id }); return; }
+      st = { id: d.id, peer: d.from, video: !!d.video, dir: "in", state: "ringing" }; ui();
+      tm = setTimeout(function () { end(true, "Panggilan tidak terjawab"); }, 45000);
+      if (document.hidden && "Notification" in window && Notification.permission === "granted") { try { new Notification(NT.person(d.from).name, { body: "Panggilan masuk" }); } catch (e) {} }
+      return;
+    }
+    if (!st || d.id !== st.id || d.from !== st.peer) return;
+    if (d.type === "accept") {
+      st.state = "connecting"; clearTimeout(tm); ui();
+      if (await startPc()) { var o = await pc.createOffer(); await pc.setLocalDescription(o); send(st.peer, "offer", { id: st.id, sdp: pc.localDescription }); }
+    }
+    else if (d.type === "offer") { st.offer = d.sdp; gotOffer(); }
+    else if (d.type === "answer") { if (pc) { await pc.setRemoteDescription(d.sdp); flush(); } }
+    else if (d.type === "ice") { if (pc && pc.remoteDescription) pc.addIceCandidate(d.c).catch(function () {}); else qi.push(d.c); }
+    else end(false, d.type === "busy" ? "Sedang sibuk" : d.type === "decline" ? "Panggilan ditolak" : "Panggilan berakhir");
+  }
+  function call(peer, video) {
+    sb = NT.sb;
+    if (st || !sb) return;
+    if (!window.RTCPeerConnection || !navigator.mediaDevices || !window.isSecureContext) { NT.toast("Panggilan butuh HTTPS dan browser yang mendukung WebRTC"); return; }
+    if (!NT.isOnline(peer)) { NT.toast("Teman sedang offline"); return; }
+    st = { id: Date.now() + "-" + Math.random().toString(36).slice(2, 6), peer: peer, video: video, dir: "out", state: "calling" }; ui();
+    send(peer, "invite", { id: st.id, video: video });
+    tm = setTimeout(function () { end(true, "Tidak dijawab"); }, 45000);
+  }
+  NT.onRT = function (on) {
+    sb = NT.sb;
+    if (st) end(false);
+    if (!sb) return;
+    if (inbox) { sb.removeChannel(inbox); inbox = null; }
+    Object.keys(chan).forEach(function (k) { sb.removeChannel(chan[k]); delete chan[k]; });
+    if (on) inbox = sb.channel("inbox:" + NT.uid, { config: { broadcast: { self: false } } }).on("broadcast", { event: "sig" }, function (p) { onSig(p.payload); }).subscribe();
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-cv],[data-c]"); if (!b) return;
+    if (b.dataset.cv) { var a = b.dataset.cv.split("|"); call(a[0], a[1] === "1"); return; }
+    var c = b.dataset.c;
+    if (c === "end") end(true, st && st.state === "live" ? "Panggilan berakhir" : "");
+    else if (c === "acc" && st) { clearTimeout(tm); st.state = "connecting"; ui(); send(st.peer, "accept", { id: st.id }); startPc().then(gotOffer); }
+    else if (c === "mic" && loc) { st.mute = !st.mute; loc.getAudioTracks().forEach(function (t) { t.enabled = !st.mute; }); ui(); }
+    else if (c === "cam" && loc) { st.noCam = !st.noCam; loc.getVideoTracks().forEach(function (t) { t.enabled = !st.noCam; }); ui(); }
+  });
+})();
+</script>
+</body>
+</html>
