@@ -1338,7 +1338,7 @@ select.field { appearance: auto; }
     return '<button class="btn sm" data-nt="chat" data-uid="' + u + '">Chat</button><button class="btn sm ghost" data-nt="remove" data-uid="' + u + '">Hapus</button>';
   }
   function personRow(a, btns) {
-    return '<div class="item static"><span class="circle">' + NT.avatarHtml(a.uid, a.name, a.avatar || undefined) + '</span><span class="meta"><div class="row-title">' + nameHtml(a) + '</div><div class="row-sub">ID ' + esc(a.code) + (a.bio ? ' · ' + esc(a.bio) : '') + '</div></span><span class="acts">' + btns + '</span></div>';
+    return '<div class="item static"><span class="circle" data-puid="' + esc(a.uid) + '" role="button" tabindex="0" aria-label="Lihat profil">' + NT.avatarHtml(a.uid, a.name, a.avatar || undefined) + '</span><span class="meta"><div class="row-title">' + nameHtml(a) + '</div><div class="row-sub">ID ' + esc(a.code) + (a.bio ? ' · ' + esc(a.bio) : '') + '</div></span><span class="acts">' + btns + '</span></div>';
   }
   function note(t) { return '<div class="panel"><div class="row-sub wrap">' + t + '</div></div>'; }
   function lookup(code) {
@@ -2119,7 +2119,7 @@ select.field { appearance: auto; }
       h += '<div class="list"><button class="item pub" data-chat="room"><span class="circle yellow">#</span><span class="meta"><div class="row-title">Room Public</div><div class="row-sub">' + esc(roomSub) + '</div></span><span class="dot on"></span></button>';
       h += rows.map(function (r) {
         var side = '<span class="side">' + (r.last ? '<small>' + esc(fmtTime(r.last.created_at)) + '</small>' : "") + (r.u > 0 ? '<i class="ubadge">' + (r.u > 99 ? "99+" : r.u) + '</i>' : '<span class="dot ' + (NT.isOnline(r.p.uid) ? "on" : "off") + '"></span>') + '</span>';
-        return '<button class="item' + (r.u > 0 ? " unread" : "") + '" data-chat="' + esc(r.p.uid) + '"><span class="circle">' + NT.avatarHtml(r.p.uid, r.p.name, r.p.avatar) + '</span><span class="meta"><div class="row-title">' + NT.nameHtml(r.p) + '</div><div class="row-sub">' + esc(r.last ? previewOf(r.last) : "Belum ada pesan") + '</div></span>' + side + '</button>';
+        return '<button class="item' + (r.u > 0 ? " unread" : "") + '" data-chat="' + esc(r.p.uid) + '"><span class="circle" data-puid="' + esc(r.p.uid) + '" role="button" tabindex="0" aria-label="Lihat profil">' + NT.avatarHtml(r.p.uid, r.p.name, r.p.avatar) + '</span><span class="meta"><div class="row-title">' + NT.nameHtml(r.p) + '</div><div class="row-sub">' + esc(r.last ? previewOf(r.last) : "Belum ada pesan") + '</div></span>' + side + '</button>';
       }).join("") + "</div>";
       if (!NT.friends().length) h += '<div class="empty">Belum ada teman untuk diajak ngobrol. Tambahkan teman lewat tab Kontak, lalu chat-nya muncul di sini.</div>';
       else if (filter.trim() && !rows.length && !/^\d{6}$/.test(filter)) h += '<div class="empty">Tidak ada yang cocok dengan “' + esc(filter) + '”.</div>';
@@ -2222,7 +2222,7 @@ select.field { appearance: auto; }
     var nm = sp ? sp.name : (m.sender_name || "Pengguna");
     var av = sp && sp.avatar ? sp.avatar : (m.sender_avatar || "");
     var ver = sp ? sp.verified : m.sender_verified === true;
-    return '<div class="brow"><span class="circle xs">' + NT.avatarHtml(m.sender_id, nm, av) + '</span><div class="bubble them"' + at + '><small>' + esc(nm) + (ver ? NT.badge : "") + '</small>' + body + tail + '</div></div>';
+    return '<div class="brow"><span class="circle xs" data-puid="' + esc(m.sender_id) + '" role="button" tabindex="0" aria-label="Lihat profil">' + NT.avatarHtml(m.sender_id, nm, av) + '</span><div class="bubble them"' + at + '><small>' + esc(nm) + (ver ? NT.badge : "") + '</small>' + body + tail + '</div></div>';
   }
   function typingText(names) {
     if (!names.length) return "";
@@ -2254,7 +2254,7 @@ select.field { appearance: auto; }
     var host = $("#chatHost");
     if (!openChat) { host.innerHTML = ""; return; }
     var isRoom = openChat === "room", p = isRoom ? null : NT.person(openChat);
-    var lead = isRoom ? '<span class="circle sm yellow">#</span>' : '<span class="circle sm">' + NT.avatarHtml(p.uid, p.name, p.avatar) + '</span>';
+    var lead = isRoom ? '<span class="circle sm yellow">#</span>' : '<span class="circle sm" data-puid="' + esc(p.uid) + '" role="button" tabindex="0" aria-label="Lihat profil">' + NT.avatarHtml(p.uid, p.name, p.avatar) + '</span>';
     host.innerHTML = '<section class="chat"><header class="hdr"><button class="icon-btn" id="back" aria-label="Kembali"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>' + lead +
       '<div class="hdr-title"><h1>' + (isRoom ? "Room Public" : NT.nameHtml(p)) + '</h1><div class="hdr-sub" id="chSub"></div></div>' + (isRoom ? "" : '<button class="icon-btn" data-cv="' + esc(openChat) + '|0" aria-label="Panggilan suara">📞</button><button class="icon-btn" data-cv="' + esc(openChat) + '|1" aria-label="Panggilan video">🎥</button>') + '<button class="icon-btn" data-menu="1" aria-label="Menu chat">⋮</button><span class="dot off" id="chDot"></span></header>' +
       '<div class="msgs" id="msgs"></div>' +
@@ -2521,14 +2521,14 @@ select.field { appearance: auto; }
     var fr = NT.friends(), h = '<div class="title-row"><h2>Panggilan</h2></div>';
     h += fr.length ? '<div class="list">' + fr.map(function (p) {
       var on = NT.isOnline(p.uid);
-      return '<div class="item"><span class="circle">' + NT.avatarHtml(p.uid, p.name, p.avatar) + '</span><span class="meta"><div class="row-title">' + NT.nameHtml(p) + '</div><div class="row-sub">' + (on ? "Online" : "Offline") + '</div></span>' +
+      return '<div class="item"><span class="circle" data-puid="' + esc(p.uid) + '" role="button" tabindex="0" aria-label="Lihat profil">' + NT.avatarHtml(p.uid, p.name, p.avatar) + '</span><span class="meta"><div class="row-title">' + NT.nameHtml(p) + '</div><div class="row-sub">' + (on ? "Online" : "Offline") + '</div></span>' +
         '<button class="icon-btn" data-cv="' + esc(p.uid) + '|0" aria-label="Panggilan suara ke ' + esc(p.name) + '">📞</button><button class="icon-btn" data-cv="' + esc(p.uid) + '|1" aria-label="Panggilan video ke ' + esc(p.name) + '">🎥</button></div>';
     }).join("") + "</div>" : '<div class="empty">Tambahkan teman lewat tab Kontak untuk mulai menelepon.</div>';
     h += '<div class="title-row"><h2>Riwayat</h2></div>';
     h += log.length ? '<div class="list">' + log.map(function (c) {
       var p = NT.person(c.peer), bad = c.res !== "ok", arrow = c.dir === "in" ? "↙" : "↗";
       var when = new Date(c.t).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-      return '<button class="item" data-cv="' + esc(c.peer) + '|' + (c.video ? 1 : 0) + '"><span class="circle">' + NT.avatarHtml(p.uid, p.name, p.avatar) + '</span><span class="meta"><div class="row-title">' + NT.nameHtml(p) + '</div><div class="row-sub"' + (bad && c.dir === "in" ? ' style="color:var(--red)"' : "") + '>' + arrow + " " + (c.video ? "Video" : "Suara") + " · " + (RES[c.res] || "") + (c.res === "ok" ? " " + dur(c.dur || 0) : "") + " · " + esc(when) + '</div></span><span>' + (c.video ? "🎥" : "📞") + '</span></button>';
+      return '<button class="item" data-cv="' + esc(c.peer) + '|' + (c.video ? 1 : 0) + '"><span class="circle" data-puid="' + esc(p.uid) + '" role="button" tabindex="0" aria-label="Lihat profil">' + NT.avatarHtml(p.uid, p.name, p.avatar) + '</span><span class="meta"><div class="row-title">' + NT.nameHtml(p) + '</div><div class="row-sub"' + (bad && c.dir === "in" ? ' style="color:var(--red)"' : "") + '>' + arrow + " " + (c.video ? "Video" : "Suara") + " · " + (RES[c.res] || "") + (c.res === "ok" ? " " + dur(c.dur || 0) : "") + " · " + esc(when) + '</div></span><span>' + (c.video ? "🎥" : "📞") + '</span></button>';
     }).join("") + "</div>" : '<div class="empty">Belum ada riwayat panggilan.</div>';
     return h;
   };
@@ -2809,6 +2809,66 @@ select.field { appearance: auto; }
     else if (b.dataset.vnx === "cancel") stop(true);
     else if (b.dataset.vnx === "send") stop(false);
   }, true);
+})();
+</script>
+<style>
+/* ===== v6: profil orang lain ===== */
+[data-puid]{cursor:pointer}
+#pfHost .sheet{padding:0;overflow:hidden;max-height:92%;overflow-y:auto}
+#pfHost .pcover{height:120px}
+#pfHost .pcover video,#pfHost .pcover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pf-body{padding:0 18px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.pf-body .circle.lg{margin-top:-34px;border:3px solid var(--glass-bg-strong);position:relative;z-index:1}
+.pf-body h2{margin:6px 0 0;font-size:20px}
+.pf-body .idbox{width:100%;margin-top:10px;box-sizing:border-box}
+.pf-bio{font-size:14px;opacity:.85;max-width:90%;overflow-wrap:anywhere}
+.pf-seen{font-size:13px;opacity:.7}
+.pf-acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+.pf-x{position:absolute;top:10px;right:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;font-size:15px}
+</style>
+<script>
+(function () {
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function seen(p) {
+    if (NT.isOnline(p.uid)) return "Online";
+    if (!p.seen) return "";
+    var d = new Date(p.seen), n = new Date();
+    var t = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }).replace(".", ":");
+    var dd = Math.round((new Date(n.toDateString()) - new Date(d.toDateString())) / 864e5);
+    return "Terakhir dilihat " + (dd < 1 ? "hari ini " + t : dd === 1 ? "kemarin " + t : d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" }) + " " + t);
+  }
+  function close() { var h = $("#pfHost"); if (h) h.remove(); }
+  function open(uid) {
+    if (!uid) return;
+    var p = NT.person(uid), me = uid === NT.uid, fr = NT.rel(uid) === "friend";
+    var cv = p.cover ? (/\.(mp4|webm)(\?|#|$)/i.test(p.cover) ? '<video src="' + esc(p.cover) + '" autoplay muted loop playsinline></video>' : '<img src="' + esc(p.cover) + '" alt="">') : "";
+    var acts = fr && !me ? '<div class="pf-acts"><button class="btn sm" data-nt="chat" data-uid="' + esc(uid) + '">Chat</button><button class="btn sm ghost" data-cv="' + esc(uid) + '|0">📞 Suara</button><button class="btn sm ghost" data-cv="' + esc(uid) + '|1">🎥 Video</button></div>' : "";
+    var h = $("#pfHost");
+    if (!h) { h = document.createElement("div"); h.id = "pfHost"; $("#app").appendChild(h); }
+    h.innerHTML = '<div class="sheet-bg"><div class="sheet" style="position:relative"><button class="pf-x" data-pfx="1" aria-label="Tutup">✕</button>' +
+      '<div class="pcover">' + cv + '</div><div class="pf-body"><span class="circle lg">' + NT.avatarHtml(p.uid, p.name, p.avatar) + '</span>' +
+      '<h2>' + NT.nameHtml(p) + (me ? " (kamu)" : "") + '</h2>' +
+      (p.code ? '<div class="idbox"><div class="lbl">ID</div><div class="idbig">' + esc(p.code) + '</div><button class="btn sm" data-nt="copy" data-code="' + esc(p.code) + '">Salin</button></div>' : "") +
+      (p.bio ? '<div class="pf-bio">' + esc(p.bio) + '</div>' : "") +
+      (seen(p) && !me ? '<div class="pf-seen">' + esc(seen(p)) + '</div>' : "") + acts + '</div></div></div>';
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.closest("#pfHost")) {
+      if (t.classList.contains("sheet-bg") || t.closest("[data-pfx]")) { e.stopPropagation(); e.stopImmediatePropagation(); close(); }
+      else if (t.closest("[data-nt='chat'],[data-cv]")) close();
+      return;
+    }
+    var b = t.closest("[data-puid]");
+    if (!b) return;
+    e.stopPropagation(); e.stopImmediatePropagation();
+    open(b.dataset.puid);
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") close();
+    else if ((e.key === "Enter" || e.key === " ") && e.target && e.target.dataset && e.target.dataset.puid) { e.preventDefault(); open(e.target.dataset.puid); }
+  });
 })();
 </script>
 </body>
