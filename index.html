@@ -2571,9 +2571,22 @@ select.field { appearance: auto; }
     pc = loc = rem = null; qi = []; st = null; ui();
     if (msg) NT.toast(msg);
   }
+  function tune() {
+    if (!pc) return;
+    pc.getSenders().forEach(function (sn) {
+      if (!sn.track || sn.track.kind !== "video") return;
+      try {
+        var pr = sn.getParameters();
+        if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}];
+        pr.encodings[0].maxBitrate = 2500000; pr.encodings[0].maxFramerate = 30;
+        pr.degradationPreference = "maintain-resolution";
+        sn.setParameters(pr).catch(function () {});
+      } catch (e) {}
+    });
+  }
   async function startPc() {
     if (!navigator.mediaDevices || !window.isSecureContext) { end(true, "Halaman harus dibuka lewat HTTPS agar bisa memakai mikrofon/kamera"); return false; }
-    try { loc = await navigator.mediaDevices.getUserMedia({ audio: true, video: st.video }); }
+    try { loc = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: st.video ? { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: "user" } : false }); }
     catch (e) {
       var n = (e && e.name) || "", framed = false;
       try { framed = window.self !== window.top; } catch (x) { framed = true; }
@@ -2598,13 +2611,14 @@ select.field { appearance: auto; }
     }
     if (!st) { loc.getTracks().forEach(function (t) { t.stop(); }); return false; }
     pc = new RTCPeerConnection(ICE);
-    loc.getTracks().forEach(function (t) { pc.addTrack(t, loc); });
+    loc.getTracks().forEach(function (t) { if (t.kind === "video" && "contentHint" in t) t.contentHint = "motion"; pc.addTrack(t, loc); });
+    tune();
     pc.ontrack = function (e) { rem = e.streams[0]; ui(); };
     pc.onicecandidate = function (e) { if (e.candidate && st) send(st.peer, "ice", { id: st.id, c: e.candidate }); };
     pc.onconnectionstatechange = function () {
       if (!pc || !st) return;
       if (pc.connectionState === "connected") {
-        st.state = "live"; st.t0 = Date.now(); ui(); clearInterval(ti);
+        st.state = "live"; st.t0 = Date.now(); tune(); ui(); clearInterval(ti);
         ti = setInterval(function () { var e = $("#ct"); if (e && st && st.t0) { var s = Math.floor((Date.now() - st.t0) / 1000); e.textContent = ("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + s % 60).slice(-2); } }, 1000);
       } else if (pc.connectionState === "failed") end(true, "Koneksi gagal");
     };
