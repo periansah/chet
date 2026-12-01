@@ -1272,6 +1272,17 @@ select.field { appearance: auto; }
       changed();
     } catch (e) { toast("Gagal. Pastikan supabase-v5.sql sudah dijalankan dan akunmu terdaftar sebagai dev."); }
   };
+  NT.setVerified = async function (uid, on) {
+    if (!sb || !NT.isDev || !uid) return false;
+    try {
+      var r = await sb.rpc("set_verified", { p_target: uid, p_on: !!on });
+      if (r.error) throw r.error;
+      if (NT.people[uid]) NT.people[uid].verified = !!on;
+      toast(on ? "Centang biru diberikan" : "Centang biru dicabut");
+      changed();
+      return true;
+    } catch (e) { toast("Gagal. Pastikan supabase-v6.sql sudah dijalankan dan akunmu terdaftar sebagai dev."); return false; }
+  };
   NT.devPick = async function (code) {
     code = String(code || "").trim();
     if (!NT.isDev) return;
@@ -1403,11 +1414,11 @@ select.field { appearance: auto; }
     if (NT.isDev) {
       var tg = NT.devTarget || NT.uid, ti = tg === NT.uid ? NT.me : (NT.people[tg] ? NT.person(tg) : NT.devInfo) || NT.me;
       var tcov = NT.people[tg] ? (NT.people[tg].cover ? "sudah ada latar" : "belum ada latar") : "";
-      h += '<div class="panel"><div class="row-title">Panel Dev</div><div class="row-sub wrap">Pasang video atau GIF yang berulang sebagai latar profil akun mana pun. MP4, WebM, GIF, atau WebP, maksimal 15 MB.</div>' +
+      h += '<div class="panel"><div class="row-title">Panel Dev</div><div class="row-sub wrap">Pasang video atau GIF yang berulang sebagai latar profil akun mana pun (MP4, WebM, GIF, atau WebP, maksimal 15 MB), dan beri atau cabut centang biru. Hanya dev yang bisa.</div>' +
         '<label class="lbl" for="devId" style="margin-top:12px">ID akun tujuan (6 digit)</label>' +
         '<div style="display:flex;gap:8px"><input class="field" id="devId" inputmode="numeric" maxlength="6" placeholder="Contoh: 123456" value="' + esc(NT.devIdText || "") + '" style="margin-bottom:0"><button type="button" class="btn sm" data-nt="dev-find">Cari</button></div>' +
-        '<div class="row-sub wrap" style="margin:10px 0">Tujuan: <b>' + esc(ti.name) + (tg === NT.uid ? " (akunmu)" : "") + '</b> · ID ' + esc(ti.code) + (tcov ? " · " + tcov : "") + '</div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-nt="pick-cover">Pasang video latar</button><button type="button" class="btn sm ghost" data-nt="del-cover">Hapus latar</button>' + (tg !== NT.uid ? '<button type="button" class="btn sm ghost" data-nt="dev-self">Akunku</button>' : "") + '</div></div>';
+        '<div class="row-sub wrap" style="margin:10px 0">Tujuan: <b>' + esc(ti.name) + (tg === NT.uid ? " (akunmu)" : "") + '</b> · ID ' + esc(ti.code) + (tcov ? " · " + tcov : "") + (NT.people[tg] ? (NT.people[tg].verified ? " · bercentang biru" : " · belum bercentang") : "") + '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-nt="pick-cover">Pasang video latar</button><button type="button" class="btn sm ghost" data-nt="del-cover">Hapus latar</button><button type="button" class="btn sm" data-nt="verify">' + (NT.people[tg] && NT.people[tg].verified ? "Cabut centang biru" : "Beri centang biru") + '</button>' + (tg !== NT.uid ? '<button type="button" class="btn sm ghost" data-nt="dev-self">Akunku</button>' : "") + '</div></div>';
     }
     var seenOn = NT.people[NT.uid].showSeen !== false;
     h += '<div class="panel"><label class="lbl" for="bio">Bio</label><textarea class="field" id="bio" maxlength="140" rows="2" placeholder="Tulis bio singkat">' + esc(NT.me.bio) + '</textarea><button type="button" class="btn sm" data-nt="savebio">Simpan bio</button></div>';
@@ -1827,6 +1838,7 @@ select.field { appearance: auto; }
       if (ci2) { ci2.value = ""; ci2.click(); }
       return;
     }
+    if (act === "verify") { if (NT.isDev) { var vt = NT.devTarget || NT.uid; NT.setVerified(vt, !(NT.people[vt] && NT.people[vt].verified)); } return; }
     if (act === "del-cover") { if (NT.isDev) NT.setCover(NT.devTarget || NT.uid, null); return; }
     if (act === "notif") {
       if (!("Notification" in window)) { toast("Browser ini tidak mendukung notifikasi"); return; }
@@ -2853,6 +2865,7 @@ select.field { appearance: auto; }
     var p = NT.person(uid), me = uid === NT.uid, fr = NT.rel(uid) === "friend";
     var cv = p.cover ? (/\.(mp4|webm)(\?|#|$)/i.test(p.cover) ? '<video src="' + esc(p.cover) + '" autoplay muted loop playsinline></video>' : '<img src="' + esc(p.cover) + '" alt="">') : "";
     var acts = fr && !me ? '<div class="pf-acts"><button class="btn sm" data-nt="chat" data-uid="' + esc(uid) + '">Chat</button><button class="btn sm ghost" data-cv="' + esc(uid) + '|0">📞 Suara</button><button class="btn sm ghost" data-cv="' + esc(uid) + '|1">🎥 Video</button></div>' : "";
+    if (NT.isDev && !me) acts += '<div class="pf-acts"><button class="btn sm ghost" data-vf="' + esc(uid) + '">' + (p.verified ? "Cabut centang biru" : "Beri centang biru") + '</button></div>';
     var h = $("#pfHost");
     if (!h) { h = document.createElement("div"); h.id = "pfHost"; $("#app").appendChild(h); }
     h.innerHTML = '<div class="sheet-bg"><div class="sheet" style="position:relative"><button class="pf-x" data-pfx="1" aria-label="Tutup">✕</button>' +
@@ -2866,6 +2879,11 @@ select.field { appearance: auto; }
     var t = e.target;
     if (t.closest("#pfHost")) {
       if (t.classList.contains("sheet-bg") || t.closest("[data-pfx]")) { e.stopPropagation(); e.stopImmediatePropagation(); close(); }
+      else if (t.closest("[data-vf]")) {
+        e.stopPropagation(); e.stopImmediatePropagation();
+        var vu = t.closest("[data-vf]").dataset.vf;
+        NT.setVerified(vu, !NT.person(vu).verified).then(function (ok) { if (ok && $("#pfHost")) open(vu); });
+      }
       else if (t.closest("[data-nt='chat'],[data-cv]")) close();
       return;
     }
