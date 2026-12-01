@@ -2552,7 +2552,21 @@ select.field { appearance: auto; }
   }
   async function startPc() {
     try { loc = await navigator.mediaDevices.getUserMedia({ audio: true, video: st.video }); }
-    catch (e) { end(true, "Izin mikrofon/kamera ditolak"); return false; }
+    catch (e) {
+      var n = (e && e.name) || "", framed = false;
+      try { framed = window.self !== window.top; } catch (x) { framed = true; }
+      if (st && st.video && n !== "NotAllowedError" && n !== "SecurityError") {
+        try { loc = await navigator.mediaDevices.getUserMedia({ audio: true }); st.noCam = true; NT.toast("Kamera tidak bisa dipakai, lanjut suara saja"); } catch (e2) { e = e2; n = (e2 && e2.name) || ""; loc = null; }
+      }
+      if (!loc) {
+        end(true, n === "NotAllowedError" || n === "SecurityError"
+          ? (framed ? "Izin diblokir karena halaman dibuka di dalam frame. Buka chatin langsung di tab sendiri." : "Izin mikrofon/kamera diblokir. Ketuk ikon gembok di address bar, izinkan Mikrofon & Kamera, lalu muat ulang.")
+          : n === "NotFoundError" ? "Mikrofon tidak ditemukan di perangkat ini"
+          : n === "NotReadableError" ? "Mikrofon/kamera sedang dipakai aplikasi lain"
+          : "Tidak bisa mengakses mikrofon/kamera (" + (n || "error") + ")");
+        return false;
+      }
+    }
     if (!st) { loc.getTracks().forEach(function (t) { t.stop(); }); return false; }
     pc = new RTCPeerConnection(ICE);
     loc.getTracks().forEach(function (t) { pc.addTrack(t, loc); });
