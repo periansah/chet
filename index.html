@@ -2552,7 +2552,7 @@ select.field { appearance: auto; }
     var p = NT.person(st.peer), inc = st.dir === "in" && st.state === "ringing";
     var txt = st.state === "live" ? "" : inc ? (st.video ? "Panggilan video masuk" : "Panggilan suara masuk") : st.state === "calling" ? "Memanggil…" : "Menghubungkan…";
     h.innerHTML = '<section class="call"><video id="rv" autoplay playsinline' + (st.video ? "" : ' style="opacity:0"') + '></video>' + (st.video ? '<video id="lv" autoplay playsinline muted></video>' : "") +
-      '<div class="cinfo"><span class="circle lg">' + NT.avatarHtml(p.uid, p.name, p.avatar) + '</span><h2>' + esc(p.name) + '</h2><p id="ct">' + txt + '</p></div><div class="cbtns">' +
+      '<div class="cinfo' + (st.video && st.state === "live" ? " top" : "") + '">' + (st.video && st.state === "live" ? "" : '<span class="circle lg">' + NT.avatarHtml(p.uid, p.name, p.avatar) + '</span>') + '<h2>' + esc(p.name) + '</h2><p id="ct">' + txt + '</p></div><div class="cbtns">' +
       (inc ? '<button class="cb grn" data-c="acc" aria-label="Terima">📞</button>' : '<button class="cb' + (st.mute ? " off" : "") + '" data-c="mic" aria-label="Bisukan mikrofon">🎤</button>' + (st.video ? '<button class="cb' + (st.noCam ? " off" : "") + '" data-c="cam" aria-label="Matikan kamera">📷</button>' : "")) +
       '<button class="cb red" data-c="end" aria-label="Akhiri">✕</button></div></section>';
     if (loc && $("#lv")) $("#lv").srcObject = loc;
@@ -2667,6 +2667,9 @@ select.field { appearance: auto; }
 })();
 </script>
 <style>
+/* ===== v6: info panggilan video di atas ===== */
+.cinfo.top{position:absolute;top:max(14px,env(safe-area-inset-top,14px));left:124px;right:124px;align-items:center;text-align:center;gap:0}
+.cinfo.top h2{font-size:14px;line-height:1.3}.cinfo.top p{font-size:12px;opacity:.9}
 /* ===== v6: pesan suara ===== */
 .vn{display:flex;align-items:center;gap:10px;min-width:190px}
 .vnp{width:36px;height:36px;border-radius:50%;border:0;flex-shrink:0;background:rgba(255,255,255,.28);color:inherit;font-size:13px;display:grid;place-items:center;cursor:pointer}
