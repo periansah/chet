@@ -2551,6 +2551,7 @@ select.field { appearance: auto; }
     if (msg) NT.toast(msg);
   }
   async function startPc() {
+    if (!navigator.mediaDevices || !window.isSecureContext) { end(true, "Halaman harus dibuka lewat HTTPS agar bisa memakai mikrofon/kamera"); return false; }
     try { loc = await navigator.mediaDevices.getUserMedia({ audio: true, video: st.video }); }
     catch (e) {
       var n = (e && e.name) || "", framed = false;
@@ -2559,11 +2560,18 @@ select.field { appearance: auto; }
         try { loc = await navigator.mediaDevices.getUserMedia({ audio: true }); st.noCam = true; NT.toast("Kamera tidak bisa dipakai, lanjut suara saja"); } catch (e2) { e = e2; n = (e2 && e2.name) || ""; loc = null; }
       }
       if (!loc) {
-        end(true, n === "NotAllowedError" || n === "SecurityError"
-          ? (framed ? "Izin diblokir karena halaman dibuka di dalam frame. Buka chatin langsung di tab sendiri." : "Izin mikrofon/kamera diblokir. Ketuk ikon gembok di address bar, izinkan Mikrofon & Kamera, lalu muat ulang.")
-          : n === "NotFoundError" ? "Mikrofon tidak ditemukan di perangkat ini"
+        var msg;
+        if (n === "NotAllowedError" || n === "SecurityError") {
+          var inApp = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|Telegram|WhatsApp|; wv\)/i.test(navigator.userAgent), ps = "";
+          try { ps = (await navigator.permissions.query({ name: "microphone" })).state; } catch (x) {}
+          msg = framed ? "Izin diblokir karena halaman dibuka di dalam frame. Buka chatin langsung di tab sendiri."
+            : inApp ? "Browser bawaan aplikasi (WhatsApp/Instagram/dll) memblokir mikrofon. Buka chatin lewat Chrome atau Safari."
+            : ps === "denied" ? "Mikrofon sudah diblokir untuk situs ini, jadi pop-up izin tidak muncul lagi. Buka Setelan situs di browser, ubah Mikrofon & Kamera ke Izinkan, lalu muat ulang."
+            : "Izin ditolak. Saat pop-up muncul, pilih Izinkan, lalu coba lagi.";
+        } else msg = n === "NotFoundError" ? "Mikrofon tidak ditemukan di perangkat ini"
           : n === "NotReadableError" ? "Mikrofon/kamera sedang dipakai aplikasi lain"
-          : "Tidak bisa mengakses mikrofon/kamera (" + (n || "error") + ")");
+          : "Tidak bisa mengakses mikrofon/kamera (" + (n || "error") + ")";
+        end(true, msg);
         return false;
       }
     }
