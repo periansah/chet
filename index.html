@@ -2578,15 +2578,15 @@ select.field { appearance: auto; }
       try {
         var pr = sn.getParameters();
         if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}];
-        pr.encodings[0].maxBitrate = 2500000; pr.encodings[0].maxFramerate = 30;
-        pr.degradationPreference = "maintain-resolution";
+        pr.encodings[0].maxBitrate = 12000000; pr.encodings[0].maxFramerate = 30;
+        pr.degradationPreference = "balanced";
         sn.setParameters(pr).catch(function () {});
       } catch (e) {}
     });
   }
   async function startPc() {
     if (!navigator.mediaDevices || !window.isSecureContext) { end(true, "Halaman harus dibuka lewat HTTPS agar bisa memakai mikrofon/kamera"); return false; }
-    try { loc = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: st.video ? { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: "user" } : false }); }
+    try { loc = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: st.video ? { width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 30 }, facingMode: "user" } : false }); }
     catch (e) {
       var n = (e && e.name) || "", framed = false;
       try { framed = window.self !== window.top; } catch (x) { framed = true; }
