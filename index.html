@@ -1387,16 +1387,16 @@ select.field { appearance: auto; }
     var camIcon = '<span class="avatar-cam" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>';
 
     h += '<div class="panel cover-panel">';
-    h += '<div class="pcover" data-cover="' + esc(NT.me.cover || "") + '"></div><div class="cover-body">';
+    h += '<div class="cover-hero"><div class="pcover" data-cover="' + esc(NT.me.cover || "") + '"></div><div class="hero-in">';
     h += '<div style="display:flex;gap:16px;align-items:flex-start">';
     h += '<button type="button" class="avatar-pick" data-nt="pick-avatar" aria-label="Ganti foto profil"><span class="circle lg pink">' + NT.avatarInner(NT.me.name) + '</span>' + camIcon + '</button>';
     h += '<div style="flex:1;min-width:0;padding-top:10px"><div class="row-title">' + nameHtml(NT.me) + '</div><div class="row-sub">' + n + ' teman</div>';
     h += '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">';
     h += '<button type="button" class="btn sm" data-nt="pick-avatar">Ganti Foto</button>';
     if (hasPhoto) h += '<button type="button" class="btn sm ghost" data-nt="del-avatar">Hapus Foto</button>';
-    h += '</div></div></div>';
+    h += '</div></div></div></div></div>';
 
-    h += '<div class="idbox"><div class="lbl">ID kamu</div><div class="idbig" aria-label="ID kamu ' + esc(NT.me.code) + '">' + esc(NT.me.code) + '</div><button class="btn sm" data-nt="copy" data-code="' + esc(NT.me.code) + '">Salin ID</button></div>';
+    h += '<div class="cover-body"><div class="idbox"><div class="lbl">ID kamu</div><div class="idbig" aria-label="ID kamu ' + esc(NT.me.code) + '">' + esc(NT.me.code) + '</div><button class="btn sm" data-nt="copy" data-code="' + esc(NT.me.code) + '">Salin ID</button></div>';
     h += '<div class="row-sub wrap" style="margin-top:14px">Bagikan ID ini supaya temanmu bisa menemukan akunmu dan menekan Tambah.</div></div></div>';
 
 
@@ -2681,6 +2681,15 @@ select.field { appearance: auto; }
 })();
 </script>
 <style>
+/* ===== v6: latar profil melebar sampai batas ID ===== */
+.cover-hero{position:relative;overflow:hidden}
+.cover-hero .pcover{position:absolute;inset:0;height:auto}
+.cover-hero .pcover::after{background:linear-gradient(to bottom,rgba(0,0,0,.15),rgba(0,0,0,.5))}
+.hero-in{position:relative;z-index:1;padding:44px 16px 18px}
+.hero-in .avatar-pick{margin-top:0}
+.hero-in .avatar-pick .circle{border:3px solid rgba(255,255,255,.9)}
+.hero-in .row-title,.hero-in .row-sub{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.65)}
+.cover-hero + .cover-body{padding-top:0}
 /* ===== v6: info panggilan video di atas ===== */
 .cinfo.top{position:absolute;top:max(14px,env(safe-area-inset-top,14px));left:124px;right:124px;align-items:center;text-align:center;gap:0}
 .cinfo.top h2{font-size:14px;line-height:1.3}.cinfo.top p{font-size:12px;opacity:.9}
