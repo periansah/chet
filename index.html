@@ -2163,9 +2163,7 @@ select.field { appearance: auto; }
     } else if (tab === "kontak") {
       h += NT.kontakHtml();
     } else if (tab === "panggilan") {
-      h += '<div class="title-row"><h2>Panggilan</h2></div>' + (calls.length ? '<div class="list">' + calls.map(function (c) {
-        return '<button class="item" data-call="' + esc(c[0]) + '"><span class="circle">' + esc(c[0].slice(0, 2).toUpperCase()) + '</span><span class="meta"><div class="row-title">' + esc(c[0]) + '</div><div class="row-sub">' + esc(c[1]) + '</div></span><span>☎</span></button>';
-      }).join("") + "</div>" : '<div class="empty">Belum ada riwayat panggilan.</div>');
+      h += NT.callsHtml ? NT.callsHtml() : '<div class="empty">Memuat…</div>';
     } else if (tab === "playlist") {
       h += '<div class="title-row"><h2>My Playlist</h2></div><div class="list">' + tracks.map(function (t, i) {
         return '<button class="item track' + (playing === i ? " playing" : "") + '" data-track="' + i + '"><span class="circle pink">' + (playing === i ? "❚❚" : "▶") + '</span><span class="meta"><div class="row-title">' + esc(t[0]) + '</div><div class="row-sub">' + esc(t[1]) + '</div></span></button>';
@@ -2455,7 +2453,7 @@ select.field { appearance: auto; }
       refreshChat();
       return;
     }
-    if (["pesan", "kontak", "profil", "story"].indexOf(tab) < 0) return;
+    if (["pesan", "kontak", "profil", "story", "panggilan"].indexOf(tab) < 0) return;
     var a = document.activeElement, id = a && a.id, st = a && a.selectionStart, en = a && a.selectionEnd;
     renderView();
     if (id) { var n = document.getElementById(id); if (n) { n.focus(); try { n.setSelectionRange(st, en); } catch (x) {} } }
@@ -2468,8 +2466,51 @@ select.field { appearance: auto; }
 <script>
 (function () {
   /* Tambahkan server TURN di sini agar panggilan tembus jaringan seluler/NAT ketat */
-  var ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+  var ICE = { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }
+    /* , { urls: "turn:SERVER-TURN-KAMU:3478", username: "USER", credential: "PASS" } */ ] };
   var sb, inbox = null, chan = {}, st = null, pc = null, loc = null, rem = null, qi = [], tm = null, ti = null;
+  var ac = null, rt = null, ringKind = null, log = [];
+  function tone(f, d) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === "suspended") ac.resume();
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = f; g.gain.value = 0.08; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+    } catch (e) {}
+  }
+  function ring(kind) {
+    clearInterval(rt); rt = null;
+    if (!kind) { if (navigator.vibrate) navigator.vibrate(0); return; }
+    var f = function () {
+      if (kind === "in") { tone(880, 0.25); setTimeout(function () { tone(660, 0.25); }, 300); if (navigator.vibrate) navigator.vibrate([300, 150, 300]); }
+      else tone(440, 0.9);
+    };
+    f(); rt = setInterval(f, kind === "in" ? 2000 : 3000);
+  }
+  function logKey() { return "chatin_calls_" + NT.uid; }
+  function loadLog() { try { log = JSON.parse(localStorage.getItem(logKey()) || "[]"); } catch (e) { log = []; } NT.callLog = log; }
+  function addLog(e) {
+    log.unshift(e); log = log.slice(0, 50); NT.callLog = log;
+    try { localStorage.setItem(logKey(), JSON.stringify(log)); } catch (x) {}
+    if (NT.onChange) NT.onChange();
+  }
+  function dur(s) { return ("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + s % 60).slice(-2); }
+  var RES = { ok: "Terhubung", missed: "Tidak terjawab", declined: "Ditolak", rejected: "Ditolak", noanswer: "Tidak dijawab", busy: "Sibuk" };
+  NT.callsHtml = function () {
+    var fr = NT.friends(), h = '<div class="title-row"><h2>Panggilan</h2></div>';
+    h += fr.length ? '<div class="list">' + fr.map(function (p) {
+      var on = NT.isOnline(p.uid);
+      return '<div class="item"><span class="circle">' + NT.avatarHtml(p.uid, p.name, p.avatar) + '</span><span class="meta"><div class="row-title">' + NT.nameHtml(p) + '</div><div class="row-sub">' + (on ? "Online" : "Offline") + '</div></span>' +
+        '<button class="icon-btn" data-cv="' + esc(p.uid) + '|0" aria-label="Panggilan suara ke ' + esc(p.name) + '">📞</button><button class="icon-btn" data-cv="' + esc(p.uid) + '|1" aria-label="Panggilan video ke ' + esc(p.name) + '">🎥</button></div>';
+    }).join("") + "</div>" : '<div class="empty">Tambahkan teman lewat tab Kontak untuk mulai menelepon.</div>';
+    h += '<div class="title-row"><h2>Riwayat</h2></div>';
+    h += log.length ? '<div class="list">' + log.map(function (c) {
+      var p = NT.person(c.peer), bad = c.res !== "ok", arrow = c.dir === "in" ? "↙" : "↗";
+      var when = new Date(c.t).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      return '<button class="item" data-cv="' + esc(c.peer) + '|' + (c.video ? 1 : 0) + '"><span class="circle">' + NT.avatarHtml(p.uid, p.name, p.avatar) + '</span><span class="meta"><div class="row-title">' + NT.nameHtml(p) + '</div><div class="row-sub"' + (bad && c.dir === "in" ? ' style="color:var(--red)"' : "") + '>' + arrow + " " + (c.video ? "Video" : "Suara") + " · " + (RES[c.res] || "") + (c.res === "ok" ? " " + dur(c.dur || 0) : "") + " · " + esc(when) + '</div></span><span>' + (c.video ? "🎥" : "📞") + '</span></button>';
+    }).join("") + "</div>" : '<div class="empty">Belum ada riwayat panggilan.</div>';
+    return h;
+  };
   function $(s) { return document.querySelector(s); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function send(peer, type, d) {
@@ -2483,7 +2524,9 @@ select.field { appearance: auto; }
   }
   function ui() {
     var h = $("#callHost");
-    if (!st) { if (h) h.remove(); return; }
+    if (!st) { if (h) h.remove(); if (ringKind) { ringKind = null; ring(null); } return; }
+    var rk = st.state === "ringing" && st.dir === "in" ? "in" : st.state === "calling" ? "out" : null;
+    if (rk !== ringKind) { ringKind = rk; ring(rk); }
     if (!h) { h = document.createElement("div"); h.id = "callHost"; $("#app").appendChild(h); }
     var p = NT.person(st.peer), inc = st.dir === "in" && st.state === "ringing";
     var txt = st.state === "live" ? "" : inc ? (st.video ? "Panggilan video masuk" : "Panggilan suara masuk") : st.state === "calling" ? "Memanggil…" : "Menghubungkan…";
@@ -2494,7 +2537,12 @@ select.field { appearance: auto; }
     if (loc && $("#lv")) $("#lv").srcObject = loc;
     if (rem) { $("#rv").srcObject = rem; $("#rv").play().catch(function () {}); }
   }
-  function end(tell, msg) {
+  function end(tell, msg, why) {
+    if (st && !st.logged) {
+      st.logged = true;
+      var res = st.t0 ? "ok" : why || (st.dir === "in" ? (st.state === "ringing" ? "declined" : "missed") : "noanswer");
+      addLog({ peer: st.peer, dir: st.dir, video: st.video, t: Date.now(), dur: st.t0 ? Math.floor((Date.now() - st.t0) / 1000) : 0, res: res });
+    }
     if (st && tell) send(st.peer, st.state === "ringing" && st.dir === "in" ? "decline" : "end", { id: st.id });
     clearTimeout(tm); clearInterval(ti);
     if (loc) loc.getTracks().forEach(function (t) { t.stop(); });
@@ -2532,7 +2580,7 @@ select.field { appearance: auto; }
     if (d.type === "invite") {
       if (st) { send(d.from, "busy", { id: d.id }); return; }
       st = { id: d.id, peer: d.from, video: !!d.video, dir: "in", state: "ringing" }; ui();
-      tm = setTimeout(function () { end(true, "Panggilan tidak terjawab"); }, 45000);
+      tm = setTimeout(function () { end(true, "Panggilan tidak terjawab", "missed"); }, 45000);
       if (document.hidden && "Notification" in window && Notification.permission === "granted") { try { new Notification(NT.person(d.from).name, { body: "Panggilan masuk" }); } catch (e) {} }
       return;
     }
@@ -2544,7 +2592,7 @@ select.field { appearance: auto; }
     else if (d.type === "offer") { st.offer = d.sdp; gotOffer(); }
     else if (d.type === "answer") { if (pc) { await pc.setRemoteDescription(d.sdp); flush(); } }
     else if (d.type === "ice") { if (pc && pc.remoteDescription) pc.addIceCandidate(d.c).catch(function () {}); else qi.push(d.c); }
-    else end(false, d.type === "busy" ? "Sedang sibuk" : d.type === "decline" ? "Panggilan ditolak" : "Panggilan berakhir");
+    else end(false, d.type === "busy" ? "Sedang sibuk" : d.type === "decline" ? "Panggilan ditolak" : "Panggilan berakhir", d.type === "busy" ? "busy" : d.type === "decline" ? "rejected" : (st.dir === "in" ? "missed" : undefined));
   }
   function call(peer, video) {
     sb = NT.sb;
@@ -2553,7 +2601,7 @@ select.field { appearance: auto; }
     if (!NT.isOnline(peer)) { NT.toast("Teman sedang offline"); return; }
     st = { id: Date.now() + "-" + Math.random().toString(36).slice(2, 6), peer: peer, video: video, dir: "out", state: "calling" }; ui();
     send(peer, "invite", { id: st.id, video: video });
-    tm = setTimeout(function () { end(true, "Tidak dijawab"); }, 45000);
+    tm = setTimeout(function () { end(true, "Tidak dijawab", "noanswer"); }, 45000);
   }
   NT.onRT = function (on) {
     sb = NT.sb;
@@ -2561,6 +2609,7 @@ select.field { appearance: auto; }
     if (!sb) return;
     if (inbox) { sb.removeChannel(inbox); inbox = null; }
     Object.keys(chan).forEach(function (k) { sb.removeChannel(chan[k]); delete chan[k]; });
+    if (on) loadLog();
     if (on) inbox = sb.channel("inbox:" + NT.uid, { config: { broadcast: { self: false } } }).on("broadcast", { event: "sig" }, function (p) { onSig(p.payload); }).subscribe();
   };
   document.addEventListener("click", function (e) {
