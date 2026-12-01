@@ -1281,7 +1281,7 @@ select.field { appearance: auto; }
       toast(on ? "Centang biru diberikan" : "Centang biru dicabut");
       changed();
       return true;
-    } catch (e) { toast("Gagal. Pastikan supabase-v6.sql sudah dijalankan dan akunmu terdaftar sebagai dev."); return false; }
+    } catch (e) { toast(e && e.message && e.message.indexOf("dikunci") > -1 ? "Centang akun dev dikunci. Hanya bisa dihapus lewat database." : "Gagal. Pastikan supabase-v6.sql sudah dijalankan dan akunmu terdaftar sebagai dev."); return false; }
   };
   NT.devPick = async function (code) {
     code = String(code || "").trim();
@@ -2865,7 +2865,7 @@ select.field { appearance: auto; }
     var p = NT.person(uid), me = uid === NT.uid, fr = NT.rel(uid) === "friend";
     var cv = p.cover ? (/\.(mp4|webm)(\?|#|$)/i.test(p.cover) ? '<video src="' + esc(p.cover) + '" autoplay muted loop playsinline></video>' : '<img src="' + esc(p.cover) + '" alt="">') : "";
     var acts = fr && !me ? '<div class="pf-acts"><button class="btn sm" data-nt="chat" data-uid="' + esc(uid) + '">Chat</button><button class="btn sm ghost" data-cv="' + esc(uid) + '|0">📞 Suara</button><button class="btn sm ghost" data-cv="' + esc(uid) + '|1">🎥 Video</button></div>' : "";
-    if (NT.isDev && !me) acts += '<div class="pf-acts"><button class="btn sm ghost" data-vf="' + esc(uid) + '">' + (p.verified ? "Cabut centang biru" : "Beri centang biru") + '</button></div>';
+    if (NT.isDev) acts += '<div class="pf-acts"><button class="btn sm ghost" data-vf="' + esc(uid) + '">' + (p.verified ? "Cabut centang biru" : "Beri centang biru") + '</button></div>';
     var h = $("#pfHost");
     if (!h) { h = document.createElement("div"); h.id = "pfHost"; $("#app").appendChild(h); }
     h.innerHTML = '<div class="sheet-bg"><div class="sheet" style="position:relative"><button class="pf-x" data-pfx="1" aria-label="Tutup">✕</button>' +
